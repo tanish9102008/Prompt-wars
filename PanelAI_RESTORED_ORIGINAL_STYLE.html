@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PanelAI — Intelligent Hiring, Reimagined</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07070A;
+    --bg-2:#0C0C10;
+    --surface:#111114;
+    --surface-2:#17171B;
+    --surface-3:#1F1F24;
+    --line:#26262C;
+    --line-soft:#1A1A1F;
+    --text:#F6F3EF;
+    --text-dim:#9C98A0;
+    --text-dimmer:#616068;
+
+    --red:#E8382A;
+    --red-2:#FF6B47;
+    --red-glow:#E8382A55;
+    --red-dim:#E8382A22;
+    --red-deep:#6E140D;
+    --red-line:#3A1712;
+
+    --kraft:#D9A441;
+    --kraft-dim:#D9A44122;
+    --kraft-line:#3A311A;
+    --paper:#F3ECDD;
+
+    --ok:#3ADB86;
+    --warn:#FFB23A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg); color:var(--text); font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .serif{font-family:'Fraunces',serif;}
+  a{color:inherit; text-decoration:none;}
+  ::selection{background:var(--red); color:#fff;}
+
+  /* ===== ambient noise / glow bg ===== */
+  body::before{
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  }
+
+  /* ===== NAV ===== */
+  .nav{
+    position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between;
+    padding:18px 5vw; background:rgba(7,7,10,0.72); backdrop-filter:blur(18px); border-bottom:1px solid var(--line-soft);
+  }
+  .logo{display:flex; align-items:center; gap:10px; font-family:'Fraunces',serif; font-weight:700; font-size:19px; letter-spacing:-.01em;}
+  .logo .mark{
+    width:28px; height:28px; border-radius:8px; background:linear-gradient(145deg,var(--red),#8a0f18);
+    box-shadow:0 0 22px var(--red-glow); position:relative; flex-shrink:0;
+  }
+  .logo .mark::after{
+    content:''; position:absolute; inset:6px; border:1.5px solid rgba(255,255,255,.55); border-radius:3px;
+  }
+  .nav-links{display:flex; gap:34px; font-size:14px; color:var(--text-dim);}
+  .nav-links button{
+    position:relative; padding:4px 0; background:none; border:none; font:inherit; color:inherit; cursor:pointer;
+  }
+  .nav-links button:hover{color:var(--text);}
+  .nav-links button::after{content:''; position:absolute; left:0; right:100%; bottom:-2px; height:1px; background:var(--red); transition:.25s;}
+  .nav-links button:hover::after{right:0;}
+  .nav-actions{display:flex; gap:12px; align-items:center;}
+
+  .btn{
+    font-family:'Inter',sans-serif; font-weight:700; font-size:13.5px; padding:11px 20px; border-radius:10px;
+    border:1px solid var(--line); transition:.25s; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn-ghost{color:var(--text-dim); background:transparent;}
+  .btn-ghost:hover{color:var(--text); border-color:#3a3a42;}
+  .btn-red{
+    background:linear-gradient(135deg,var(--red),#C4101F); color:#fff; border:none;
+    box-shadow:0 0 0 1px #ff5a4e33 inset, 0 10px 30px -8px var(--red-glow);
+  }
+  .btn-red:hover{filter:brightness(1.12); box-shadow:0 0 0 1px #ff5a4e55 inset, 0 14px 36px -6px var(--red-glow);}
+  .btn-lg{padding:15px 28px; font-size:14.5px; border-radius:12px;}
+
+  /* ===== LANDING / APP REVEAL ===== */
+  #app-content{
+    display:none;
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  #app-content.visible{opacity:1; transform:translateY(0);}
+  .hero-ctas button, .nav-actions button{font:inherit;}
+
+  /* ===== HERO ===== */
+  .hero{
+    position:relative; z-index:1; padding:130px 5vw 100px; max-width:1360px; margin:0 auto;
+    text-align:center; display:flex; flex-direction:column; align-items:center;
+  }
+  .hero-glow{
+    position:absolute; top:-260px; left:50%; transform:translateX(-50%); width:1100px; height:640px; z-index:-1;
+    background:radial-gradient(ellipse at center, #FF2E3E22 0%, #FF2E3E0a 40%, transparent 70%);
+    filter:blur(10px);
+  }
+  .hero-badge{
+    display:inline-flex; align-items:center; gap:10px; padding:8px 16px 8px 10px; border-radius:999px;
+    border:1px solid var(--red-line); background:var(--red-dim); margin-bottom:30px;
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:#FF8A80;
+  }
+  .hero-badge .live-dot{width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 0 4px var(--red-dim); animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+  .hero h1{
+    font-family:'Fraunces',serif; font-weight:700; font-size:clamp(44px,7vw,88px); line-height:0.98; letter-spacing:-0.02em;
+    margin-bottom:26px; max-width:1080px;
+  }
+  .hero h1 .accent{
+    background:linear-gradient(100deg,var(--red-2),var(--red) 60%,#ff8a7a);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 60px var(--red-glow);
+  }
+  .hero p.lede{font-size:18px; line-height:1.7; color:var(--text-dim); max-width:600px; margin-bottom:40px;}
+  .hero-ctas{display:flex; gap:16px; margin-bottom:64px;}
+
+  .hero-stats{
+    display:flex; gap:0; border:1px solid var(--line); border-radius:16px; overflow:hidden;
+    background:linear-gradient(180deg,var(--surface),var(--bg-2));
+  }
+  .hero-stats div{padding:22px 40px; border-right:1px solid var(--line); text-align:left;}
+  .hero-stats div:last-child{border-right:none;}
+  .hero-stats b{display:block; font-family:'Fraunces',serif; font-size:30px; font-weight:600; color:var(--red-2);}
+  .hero-stats span{font-size:12px; color:var(--text-dimmer); font-family:'IBM Plex Mono',monospace;}
+
+  /* ===== APP WINDOW (mockup component) ===== */
+  .app-window{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden;
+    box-shadow:0 40px 90px -30px #000000cc, 0 0 0 1px #ffffff08 inset;
+    position:relative;
+  }
+  .app-window::before{
+    content:''; position:absolute; inset:-1px; border-radius:16px; padding:1px;
+    background:linear-gradient(160deg, var(--red-line), transparent 40%, transparent 70%, var(--red-line));
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude; pointer-events:none;
+  }
+  .aw-bar{
+    display:flex; align-items:center; gap:8px; padding:12px 16px; background:var(--bg-2); border-bottom:1px solid var(--line);
+  }
+  .aw-dot{width:9px; height:9px; border-radius:50%; background:#3a3a42;}
+  .aw-dot.r{background:var(--red);}
+  .aw-url{
+    margin-left:14px; flex:1; background:var(--surface-2); border:1px solid var(--line); border-radius:7px;
+    padding:5px 12px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--text-dimmer);
+  }
+  .aw-body{display:flex; min-height:340px;}
+  .aw-side{
+    width:170px; flex-shrink:0; background:var(--bg-2); border-right:1px solid var(--line); padding:16px 12px;
+  }
+  .aw-side .aw-logo{font-family:'Fraunces',serif; font-weight:700; font-size:13px; margin-bottom:18px; padding:0 6px; display:flex; align-items:center; gap:7px;}
+  .aw-side .aw-logo i{width:14px; height:14px; border-radius:4px; background:var(--red); display:inline-block;}
+  .aw-nav-item{
+    font-size:11.5px; color:var(--text-dim); padding:8px 10px; border-radius:7px; margin-bottom:2px; display:flex; align-items:center; gap:8px;
+  }
+  .aw-nav-item.active{background:var(--red-dim); color:#FF8A80; border:1px solid var(--red-line);}
+  .aw-nav-item i{width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.6;}
+  .aw-main{flex:1; padding:18px 20px; display:flex; flex-direction:column; gap:14px;}
+
+  .aw-row{display:flex; gap:12px;}
+  .aw-card{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; flex:1;}
+  .aw-card .lbl{font-family:'IBM Plex Mono',monospace; font-size:9px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dimmer); margin-bottom:6px;}
+  .aw-card .val{font-family:'Fraunces',serif; font-size:22px; font-weight:600;}
+  .aw-card .val.red{color:var(--red-2);}
+  .aw-card .val.ok{color:var(--ok);}
+  .aw-card .delta{font-size:10px; color:var(--text-dimmer); margin-left:6px;}
+
+  .aw-list-item{
+    display:flex; align-items:center; gap:12px; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:10px; padding:10px 14px;
+  }
+  .aw-avatar{width:28px; height:28px; border-radius:8px; background:linear-gradient(145deg,var(--red),#5a0c12); flex-shrink:0;}
+  .aw-list-item .who{font-size:12px; font-weight:700;}
+  .aw-list-item .sub{font-size:10.5px; color:var(--text-dimmer);}
+  .aw-list-item .score{margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--red-2); font-weight:600;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace; font-size:9px; padding:3px 8px; border-radius:999px;
+    background:var(--red-dim); color:#FF8A80; border:1px solid var(--red-line); text-transform:uppercase; letter-spacing:.04em;
+  }
+  .pill.ok{background:#3ADB861a; color:var(--ok); border-color:#3ADB8640;}
+  .pill.warn{background:#FFB23A1a; color:var(--warn); border-color:#FFB23A40;}
+
+  .bar{height:5px; border-radius:3px; background:var(--line-soft); overflow:hidden;}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--red-deep),var(--red)); border-radius:3px;}
+
+  .chat-line{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:11px 13px;}
+  .chat-line .who{font-size:11px; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
+  .chat-line .who i{width:6px; height:6px; border-radius:50%; background:var(--red);}
+  .chat-line p{font-size:11px; color:var(--text-dim); line-height:1.5;}
+
+  /* ===== FEATURE SECTIONS ===== */
+  .section{padding:110px 5vw; max-width:1360px; margin:0 auto; position:relative; z-index:1;}
+  .section-eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--red-2); display:flex; align-items:center; gap:10px; margin-bottom:18px;
+  }
+  .section-eyebrow::before{content:''; width:24px; height:1px; background:var(--red);}
+  .section-head{max-width:640px; margin-bottom:60px;}
+  .section-head h2{font-family:'Fraunces',serif; font-weight:600; font-size:clamp(28px,3.6vw,44px); line-height:1.15; margin-bottom:16px;}
+  .section-head p{color:var(--text-dim); font-size:16px; line-height:1.65;}
+
+  .feature{display:grid; grid-template-columns:1fr 1fr; gap:70px; align-items:center; margin-bottom:150px;}
+  .feature.reverse{direction:rtl;}
+  .feature.reverse > *{direction:ltr;}
+  .feature-copy h3{font-family:'Fraunces',serif; font-size:clamp(24px,2.8vw,34px); font-weight:600; margin-bottom:16px;}
+  .feature-copy p{color:var(--text-dim); font-size:15.5px; line-height:1.7; margin-bottom:24px;}
+  .feature-list{display:flex; flex-direction:column; gap:12px;}
+  .feature-list li{list-style:none; display:flex; gap:11px; font-size:13.5px; color:var(--text-dim); align-items:flex-start;}
+  .feature-list li::before{content:'▸'; color:var(--red); flex-shrink:0; margin-top:1px;}
+
+  /* ===== PERSONAS ===== */
+  .personas{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  .persona-card{
+    background:linear-gradient(180deg,var(--surface),var(--bg-2)); border:1px solid var(--line); border-radius:16px;
+    padding:26px; position:relative; overflow:hidden; transition:.3s, opacity .7s, transform .7s;
+  }
+  .persona-card:hover{border-color:var(--red-line); transform:translateY(-5px); box-shadow:0 20px 50px -20px var(--red-glow);}
+  .persona-card::before{content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--red-deep),var(--red));}
+  .persona-card .role{font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--red-2); margin-bottom:14px;}
+  .persona-card h4{font-family:'Fraunces',serif; font-size:21px; margin-bottom:6px;}
+  .persona-card .weight{font-size:12px; color:var(--text-dimmer); margin-bottom:16px;}
+  .persona-card p{font-size:13px; color:var(--text-dim); line-height:1.6; margin-bottom:18px;}
+  .persona-card .score-row{display:flex; justify-content:space-between; align-items:baseline; padding-top:16px; border-top:1px solid var(--line-soft);}
+  .persona-card .score-row b{font-family:'Fraunces',serif; font-size:26px; color:var(--red-2);}
+  .persona-card .score-row span{font-size:10.5px; color:var(--text-dimmer); font-family:'IBM Plex Mono',monospace;}
+
+  /* ===== SECURITY ===== */
+  .security{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  .sec-card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:26px;}
+  .sec-card .badge{display:inline-flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--red-2); margin-bottom:14px;}
+  .sec-card .badge i{width:16px; height:16px; border-radius:50%; background:var(--red-dim); border:1px solid var(--red-line); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:9px;}
+  .sec-card h4{font-size:15px; margin-bottom:8px;}
+  .sec-card p{font-size:12.5px; color:var(--text-dim); line-height:1.6;}
+
+  /* ===== CTA ===== */
+  .cta{
+    margin:0 5vw 110px; padding:90px 5vw; border-radius:26px; text-align:center; position:relative; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 0%, #2a0508 0%, #0c0c10 60%); border:1px solid var(--red-line);
+  }
+  .cta::before{
+    content:''; position:absolute; top:-40%; left:50%; transform:translateX(-50%); width:800px; height:500px;
+    background:radial-gradient(ellipse, var(--red-glow), transparent 70%); pointer-events:none;
+  }
+  .cta h2{font-family:'Fraunces',serif; font-size:clamp(30px,4.4vw,52px); font-weight:700; margin-bottom:20px; position:relative;}
+  .cta p{color:var(--text-dim); max-width:520px; margin:0 auto 36px; font-size:16px; line-height:1.6; position:relative;}
+
+  footer{padding:50px 5vw; border-top:1px solid var(--line-soft); display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px; position:relative; z-index:1;}
+  footer .fl{color:var(--text-dimmer); font-size:13px;}
+  footer .fr{display:flex; gap:26px; font-size:13px; color:var(--text-dim);}
+  footer .fr button{background:none; border:none; font:inherit; color:inherit; cursor:pointer; padding:0;}
+  footer .fr button:hover{color:var(--red-2);}
+
+  /* ===== DOCKET TICKER ===== */
+  .ticker-wrap{
+    position:sticky; top:62px; z-index:99; overflow:hidden; border-bottom:1px solid var(--line-soft);
+    background:var(--bg-2); white-space:nowrap;
+  }
+  .ticker-track{display:inline-flex; align-items:center; gap:40px; padding:8px 0; animation:ticker 34s linear infinite;}
+  .ticker-track span{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.03em; color:var(--text-dimmer);
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .ticker-track span b{color:var(--kraft); font-weight:600;}
+  .ticker-track span.adv b{color:var(--ok);}
+  .ticker-track span.rej b{color:var(--red-2);}
+  .ticker-track span::before{content:'●'; font-size:5px; color:var(--line);}
+  @keyframes ticker{0%{transform:translateX(0);} 100%{transform:translateX(-50%);}}
+
+  /* ===== VERDICT STAMP (signature element) ===== */
+  .verdict-stamp{
+    position:absolute; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    width:132px; height:132px; border-radius:50%; border:3px solid var(--red); color:var(--red-2);
+    font-family:'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.08em;
+    transform:rotate(-13deg) scale(.6); opacity:0; mix-blend-mode:screen;
+    transition:transform .5s cubic-bezier(.2,1.4,.4,1), opacity .35s ease; pointer-events:none;
+  }
+  .verdict-stamp::before{
+    content:''; position:absolute; inset:6px; border:1px solid var(--red); border-radius:50%; opacity:.6;
+  }
+  .verdict-stamp .vs-top{font-size:9px; opacity:.85;}
+  .verdict-stamp .vs-main{font-family:'Fraunces',serif; font-size:19px; font-weight:700; letter-spacing:0; margin:2px 0; text-transform:none;}
+  .verdict-stamp .vs-bot{font-size:8px; opacity:.7;}
+  .verdict-stamp.in-view{transform:rotate(-13deg) scale(1); opacity:.9;}
+  .hero-stamp{top:18px; right:2vw;}
+  .cta-stamp{top:-10px; right:6vw;}
+  @media(max-width:980px){ .hero-stamp{display:none;} }
+
+  /* ===== SCROLL REVEAL ===== */
+  .reveal{opacity:0; transform:translateY(26px); transition:opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1);}
+  .reveal.in-view{opacity:1; transform:translateY(0);}
+  .persona-card.reveal{transition-delay:calc(var(--i,0) * 90ms);}
+  .chat-line.reveal{transition-delay:calc(var(--i,0) * 140ms);}
+
+  /* ===== EXHIBIT TAG ===== */
+  .exhibit-tag{
+    position:absolute; top:14px; right:14px; font-family:'IBM Plex Mono',monospace; font-size:9.5px;
+    color:var(--kraft); border:1px solid var(--kraft-line); background:var(--kraft-dim); padding:3px 7px;
+    border-radius:5px; letter-spacing:.05em;
+  }
+
+  /* ===== EXTRA HOVER / MICRO-INTERACTION ===== */
+  .btn-red{position:relative; overflow:hidden;}
+  .btn-red::after{
+    content:''; position:absolute; top:0; left:-60%; width:40%; height:100%;
+    background:linear-gradient(115deg,transparent,rgba(255,255,255,.35),transparent);
+    transform:skewX(-20deg); transition:left .6s ease;
+  }
+  .btn-red:hover::after{left:120%;}
+  .app-window{transition:transform .4s ease, box-shadow .4s ease;}
+  .app-window:hover{transform:translateY(-6px); box-shadow:0 50px 100px -30px #000000e0, 0 0 0 1px #ffffff0d inset;}
+  .section-eyebrow .case-no{color:var(--kraft); margin-left:2px;}
+
+  /* ===== LIVE PANEL DEMO ===== */
+  .live-panel-section{padding-top:70px;}
+  .demo-shell{
+    background:linear-gradient(180deg,var(--surface),var(--bg-2)); border:1px solid var(--line); border-radius:20px;
+    padding:36px; position:relative; overflow:hidden;
+  }
+  .demo-shell::before{content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--red-deep),var(--red),var(--kraft));}
+  .demo-inputs{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px;}
+  .demo-field label{
+    display:flex; align-items:center; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:.06em; color:var(--text-dimmer); margin-bottom:8px;
+  }
+  .demo-field textarea{
+    width:100%; min-height:140px; resize:vertical; background:var(--bg-2); border:1px solid var(--line); border-radius:10px;
+    padding:14px; color:var(--text); font-family:'Inter',sans-serif; font-size:13px; line-height:1.6;
+  }
+  .demo-field textarea:focus{outline:none; border-color:var(--red-line); box-shadow:0 0 0 3px var(--red-dim);}
+  .demo-actions{display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+  .demo-note{font-size:11.5px; color:var(--text-dimmer); margin-left:auto;}
+  .btn[disabled]{opacity:.5; cursor:not-allowed; pointer-events:none;}
+
+  .stage{margin-top:34px; display:none;}
+  .stage.active{display:block;}
+  .stage-label{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--kraft);
+    display:flex; align-items:center; gap:10px; margin-bottom:16px;
+  }
+  .stage-label::before{content:''; width:18px; height:1px; background:var(--kraft);}
+  .thinking{display:flex; align-items:center; gap:10px; color:var(--text-dimmer); font-size:12.5px; font-family:'IBM Plex Mono',monospace;}
+  .thinking .dots span{display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--red-2); margin-right:4px; animation:blink 1.2s infinite;}
+  .thinking .dots span:nth-child(2){animation-delay:.2s;} .thinking .dots span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25;} 40%{opacity:1;}}
+
+  .profile-card{background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:18px 20px;}
+  .profile-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px;}
+  .profile-grid .lbl{font-family:'IBM Plex Mono',monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dimmer); margin-bottom:5px;}
+  .tag-row{display:flex; flex-wrap:wrap; gap:6px;}
+  .tag-row .pill{background:var(--kraft-dim); color:var(--kraft); border-color:var(--kraft-line);}
+
+  .agent-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .agent-card{
+    background:var(--surface-2); border:1px solid var(--line); border-radius:14px; padding:18px; opacity:0; transform:translateY(14px);
+    transition:opacity .5s ease, transform .5s ease, border-color .3s;
+  }
+  .agent-card.in{opacity:1; transform:translateY(0);}
+  .agent-card .a-role{font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--red-2); margin-bottom:8px;}
+  .agent-card .a-score{font-family:'Fraunces',serif; font-size:30px; font-weight:600; margin-bottom:4px;}
+  .quote-block{
+    border-left:2px solid var(--kraft); padding:8px 12px; margin:10px 0; font-size:11.5px; color:var(--text-dim);
+    font-style:italic; background:var(--kraft-dim); border-radius:0 8px 8px 0;
+  }
+  .quote-flag{font-family:'IBM Plex Mono',monospace; font-size:9px; color:var(--warn); margin-top:4px; display:block;}
+  .agent-card .a-reason{font-size:12px; color:var(--text-dim); line-height:1.55;}
+
+  .debate-thread{display:flex; flex-direction:column; gap:10px;}
+  .debate-msg{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; opacity:0; transform:translateY(10px); transition:opacity .45s ease, transform .45s ease;}
+  .debate-msg.in{opacity:1; transform:translateY(0);}
+  .debate-msg .who{font-size:11.5px; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+  .debate-msg .who .to{font-weight:500; color:var(--text-dimmer); font-family:'IBM Plex Mono',monospace; font-size:10px;}
+  .debate-msg .stance{font-family:'IBM Plex Mono',monospace; font-size:9px; padding:2px 7px; border-radius:999px; text-transform:uppercase;}
+  .debate-msg .stance.agree{background:#3ADB861a; color:var(--ok);}
+  .debate-msg .stance.disagree{background:var(--red-dim); color:var(--red-2);}
+  .debate-msg .stance.partially-agree{background:#FFB23A1a; color:var(--warn);}
+  .debate-msg p{font-size:12.5px; color:var(--text-dim); line-height:1.6;}
+
+  .judge-shell{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease;}
+  .judge-shell.in{opacity:1; transform:translateY(0);}
+  .judge-top{display:flex; align-items:center; gap:24px; flex-wrap:wrap; margin-bottom:20px;}
+  .judge-verdict{font-family:'Fraunces',serif; font-size:38px; font-weight:700;}
+  .judge-verdict.ADVANCE{color:var(--ok);} .judge-verdict.HOLD{color:var(--warn);} .judge-verdict.REJECT{color:var(--red-2);}
+  .judge-reasoning{color:var(--text-dim); font-size:13.5px; line-height:1.7; margin-bottom:20px; padding:16px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px;}
+  .judge-cols{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .judge-cols .aw-card ul{padding-left:16px; font-size:12.5px; color:var(--text-dim); line-height:1.8;}
+  .judge-cols .aw-card.warn-card{border-color:var(--red-line);}
+  .demo-error{color:var(--red-2); font-size:12.5px; background:var(--red-dim); border:1px solid var(--red-line); padding:10px 14px; border-radius:8px; margin-top:16px;}
+
+  @media(max-width:980px){
+    .demo-inputs, .agent-grid, .judge-cols{grid-template-columns:1fr;}
+  }
+
+  @media(max-width:980px){
+    .feature, .feature.reverse{grid-template-columns:1fr; direction:ltr;}
+    .personas, .security{grid-template-columns:1fr 1fr;}
+    .hero-stats{flex-direction:column; width:100%;}
+    .hero-stats div{border-right:none; border-bottom:1px solid var(--line);}
+  }
+  @media(max-width:600px){
+    .nav-links{display:none;}
+    .personas, .security{grid-template-columns:1fr;}
+    .aw-side{display:none;}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important;}}
+
+/* =========================================================
+   PANELAI 2026 VISUAL OVERHAUL
+   ========================================================= */
+:root{
+  --accent:#35d8ff;
+  --accent-2:#7cf1ff;
+  --accent-rgb:53,216,255;
+  --accent-soft:rgba(53,216,255,.11);
+  --accent-line:rgba(53,216,255,.24);
+  --violet:#9b7cff;
+  --green:#45e59a;
+  --pink:#ff65b3;
+  --amber:#ffbd59;
+  --bg:#05070b;
+  --bg-2:#080b12;
+  --surface:#0c111a;
+  --surface-2:#111823;
+  --surface-3:#172131;
+  --line:#1d2a3a;
+  --line-soft:#13202e;
+  --text:#f5f9ff;
+  --text-dim:#9aa9ba;
+  --text-dimmer:#5d6d7e;
+  --red:var(--accent);
+  --red-2:var(--accent-2);
+  --red-glow:rgba(var(--accent-rgb),.22);
+  --red-dim:var(--accent-soft);
+  --red-deep:#11485a;
+  --red-line:var(--accent-line);
+  --kraft:#a9b9cb;
+  --kraft-dim:rgba(169,185,203,.08);
+  --kraft-line:rgba(169,185,203,.2);
+  --ok:var(--green);
+  --warn:var(--amber);
+}
+body{
+  font-family:'Inter',sans-serif;
+  background:
+    radial-gradient(circle at 15% 0%, rgba(var(--accent-rgb),.08), transparent 28rem),
+    radial-gradient(circle at 85% 15%, rgba(155,124,255,.07), transparent 26rem),
+    #05070b;
+}
+body::after{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.34;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:52px 52px;
+  mask-image:linear-gradient(to bottom,black,transparent 82%);
+}
+.serif,.logo,.hero h1,.section-head h2,.feature-copy h3,.persona-card h4,.cta h2,.aw-card .val,.judge-verdict{
+  font-family:'Space Grotesk','Inter',sans-serif;
+}
+.nav{
+  top:14px!important; margin:0 auto; width:min(1180px,calc(100% - 32px)); padding:9px 10px 9px 14px!important;
+  border:1px solid rgba(255,255,255,.08)!important; border-radius:18px;
+  background:rgba(8,12,18,.72)!important; box-shadow:0 14px 50px rgba(0,0,0,.3);
+  backdrop-filter:blur(22px) saturate(140%);
+}
+.modern-logo{gap:10px;font-size:17px;letter-spacing:-.03em;}
+.modern-logo small{font-family:'JetBrains Mono',monospace;font-size:7px;letter-spacing:.16em;color:var(--text-dimmer);margin-left:5px;}
+.logo-ai{color:var(--accent);}
+.modern-mark{
+  width:32px!important;height:32px!important;border-radius:10px!important;
+  background:linear-gradient(135deg,var(--accent),#12647a)!important;
+  box-shadow:0 0 28px var(--red-glow)!important;
+}
+.modern-mark::after{display:none!important}
+.modern-mark span,.modern-mark span::before,.modern-mark span::after{
+  content:"";position:absolute;background:#041018;border-radius:2px;
+}
+.modern-mark span{width:13px;height:4px;left:9px;top:14px;transform:rotate(-35deg)}
+.modern-mark span::before{width:4px;height:13px;left:5px;top:-5px;transform:rotate(90deg)}
+.modern-mark span::after{width:4px;height:4px;left:9px;top:0;transform:rotate(45deg)}
+.modern-links{display:none!important;}
+.modern-links button{
+  padding:9px 12px!important;border-radius:9px;color:#8191a4!important;transition:.2s;
+}
+.modern-links button:hover{color:#fff!important;background:rgba(255,255,255,.05);}
+.modern-links button::after{display:none;}
+.modern-actions{gap:7px!important;}
+.icon-btn,.mobile-menu{
+  width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.025);
+  color:var(--text-dim);cursor:pointer;font-size:16px;transition:.2s;
+}
+.icon-btn:hover{color:var(--accent);border-color:var(--accent-line);transform:rotate(12deg);}
+.nav-cta{padding:10px 15px!important;border-radius:11px!important;}
+.nav-cta span{font-size:16px}
+.mobile-menu{display:none}
+.hero{
+  max-width:1280px!important;padding:128px 28px 76px!important;
+}
+.hero::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(circle at 50% 30%,rgba(var(--accent-rgb),.055),transparent 42%);
+}
+.hero-glow{
+  width:900px!important;height:500px!important;
+  background:radial-gradient(ellipse at center,rgba(var(--accent-rgb),.13) 0%,rgba(var(--accent-rgb),.035) 40%,transparent 72%)!important;
+}
+.hero-badge{
+  border:1px solid var(--accent-line)!important;background:var(--accent-soft)!important;color:var(--accent-2)!important;
+  box-shadow:0 0 30px rgba(var(--accent-rgb),.06);margin-bottom:24px!important;
+}
+.hero-badge .live-dot{background:var(--accent)!important;box-shadow:0 0 0 4px var(--accent-soft)!important;}
+.hero h1{
+  font-size:clamp(52px,8vw,104px)!important;letter-spacing:-.055em!important;line-height:.91!important;
+  max-width:980px!important;
+}
+.hero h1 .accent{
+  background:linear-gradient(100deg,var(--accent),#fff 48%,var(--violet))!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  text-shadow:0 0 70px rgba(var(--accent-rgb),.16)!important;
+}
+.hero p.lede{max-width:680px!important;color:#8999aa!important;font-size:17px!important;}
+.btn{border-radius:11px!important;box-shadow:none!important;}
+.btn-red{
+  background:linear-gradient(135deg,var(--accent),#1587a3)!important;color:#031016!important;
+  box-shadow:0 10px 34px rgba(var(--accent-rgb),.18)!important;
+}
+.btn-red:hover{filter:brightness(1.08);transform:translateY(-2px);}
+.btn-ghost{background:rgba(255,255,255,.025)!important;border-color:rgba(255,255,255,.09)!important;}
+.btn-ghost:hover{background:rgba(255,255,255,.06)!important;}
+.hero-commandbar{
+  width:min(100%,1030px);display:flex;justify-content:space-between;align-items:center;gap:15px;
+  padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-bottom:none;border-radius:16px 16px 0 0;
+  background:rgba(11,16,24,.88);font-family:'JetBrains Mono',monospace;font-size:9px;color:#6e7f91;
+  margin-top:42px;
+}
+.command-left,.command-right{display:flex;align-items:center;gap:8px}.command-right{gap:12px}
+.command-right i{width:3px;height:3px;background:#3a4a5c;border-radius:50%}
+.live-pulse{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(69,229,154,.1);animation:pulse 1.6s infinite}
+.hero-product{
+  width:min(100%,1030px);min-height:445px;display:flex;text-align:left;overflow:hidden;
+  border:1px solid rgba(255,255,255,.09);border-radius:0 0 18px 18px;background:#091019;
+  box-shadow:0 40px 110px rgba(0,0,0,.48),0 0 90px rgba(var(--accent-rgb),.055);
+  transform:perspective(1200px) rotateX(1.5deg);
+}
+.hp-sidebar{width:175px;flex:0 0 175px;background:#070c13;border-right:1px solid #162331;padding:17px 11px;display:flex;flex-direction:column}
+.hp-brand{font-family:'Space Grotesk';font-weight:700;font-size:13px;margin:1px 7px 24px;color:#dce8f4}
+.hp-brand span{display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--accent);margin-right:7px;box-shadow:0 0 14px var(--red-glow)}
+.hp-nav{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:9px;color:#637487;font-size:10px;margin-bottom:3px}
+.hp-nav.active{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.hp-sidebar-bottom{margin-top:auto;display:flex;gap:8px;align-items:center;padding:10px 6px;border-top:1px solid #152230;color:#8192a4}
+.hp-sidebar-bottom b,.hp-sidebar-bottom small{display:block}.hp-sidebar-bottom b{font-size:9px}.hp-sidebar-bottom small{font-size:7px;color:#526375;margin-top:2px}
+.status-ring{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(69,229,154,.08)}
+.hp-main{flex:1;padding:23px;background:linear-gradient(145deg,#0b121c,#081019)}
+.hp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:19px}
+.hp-kicker{font:8px 'JetBrains Mono';text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin-bottom:5px}
+.hp-top h3{font:600 20px 'Space Grotesk';color:#eaf2f9}
+.hp-actions{display:flex;gap:7px}.mini-pill{font:8px 'JetBrains Mono';padding:6px 8px;border:1px solid #203042;border-radius:999px;color:#708296}.mini-pill.bright{color:var(--green);border-color:rgba(69,229,154,.2);background:rgba(69,229,154,.05)}
+.hp-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}
+.hp-card{background:rgba(16,24,35,.8);border:1px solid #1b2a3b;border-radius:13px;padding:15px;min-height:150px}
+.hp-card-head{display:flex;justify-content:space-between;color:#66788b;font:8px 'JetBrains Mono';text-transform:uppercase;letter-spacing:.08em;margin-bottom:13px}
+.hp-card-head>span:last-child{color:#526476}
+.score-ring{width:94px;height:94px;border-radius:50%;margin:2px auto 11px;display:flex;align-items:center;justify-content:center;flex-direction:column;border:7px solid rgba(var(--accent-rgb),.12);border-top-color:var(--accent);border-right-color:var(--violet);box-shadow:0 0 28px rgba(var(--accent-rgb),.08)}
+.score-ring b{font:700 27px 'Space Grotesk';color:#f4f9ff}.score-ring small{font-size:8px;color:#66798b}
+.score-line{display:flex;justify-content:space-between;font-size:8px;color:#647589}.score-line strong{color:var(--green)}
+.tiny-bar{height:3px;background:#192635;border-radius:3px;margin-top:6px;overflow:hidden}.tiny-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--violet));border-radius:3px}
+.agent-row{display:grid;grid-template-columns:9px 1fr auto;align-items:center;gap:7px;padding:7px 0;border-top:1px solid #172433}.agent-row:first-of-type{border-top:none}.agent-row b{display:block;font-size:9px;color:#c7d3df}.agent-row small{display:block;font-size:7px;color:#526476;margin-top:2px}.agent-row strong{font:600 11px 'JetBrains Mono';color:#c6d5e4}.agent-dot{width:7px;height:7px;border-radius:50%;box-shadow:0 0 10px currentColor}.agent-dot.cyan{color:var(--accent);background:var(--accent)}.agent-dot.violet{color:var(--violet);background:var(--violet)}.agent-dot.green{color:var(--green);background:var(--green)}.agent-dot.pink{color:var(--pink);background:var(--pink)}
+.debate-card{grid-column:1/-1;min-height:142px}.debate-mini{display:grid;grid-template-columns:65px 15px 1fr;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #172433}.debate-mini:first-of-type{border-top:none}.debate-mini b{font-size:8px;color:#d3deea}.debate-mini span{color:var(--accent);font-size:9px}.debate-mini p{font-size:8px;line-height:1.5;color:#718296;margin:0}
+.decision-card{grid-column:1/-1;min-height:92px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(110deg,rgba(var(--accent-rgb),.07),rgba(155,124,255,.05));border-color:var(--accent-line)}
+.decision-label{display:block;font:8px 'JetBrains Mono';color:#607286;letter-spacing:.12em;margin-bottom:3px}.decision-card>b{font:700 22px 'Space Grotesk';color:var(--green);letter-spacing:-.03em}.decision-card p{font-size:8px;color:#627489;margin-top:3px}.decision-arrow{font-size:25px;color:var(--accent)}
+.hero-stats{border-radius:15px!important;border-color:#1a2736!important;background:rgba(10,15,22,.78)!important;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.hero-stats div{padding:19px 28px!important}.hero-stats b{color:var(--accent-2)!important;font-family:'Space Grotesk'!important}.hero-stats span{font-size:9px!important;letter-spacing:.08em}
+.section{max-width:1280px!important;padding:105px 28px!important}
+.section-eyebrow{color:var(--accent-2)!important}.section-eyebrow::before{background:var(--accent)!important}
+.section-head h2{letter-spacing:-.04em}.feature{gap:80px;margin-bottom:125px}
+.feature-copy h3{letter-spacing:-.035em}.feature-list li::before{content:'✓';color:var(--accent);font-weight:700}
+.app-window{border-color:#1b2938!important;border-radius:18px!important;background:#0a1018!important;box-shadow:0 35px 80px rgba(0,0,0,.36)!important}
+.app-window::before{background:linear-gradient(160deg,var(--accent-line),transparent 45%,transparent 65%,rgba(155,124,255,.16))!important}
+.aw-bar{background:#080d14!important}.aw-url{background:#0e1620!important;border-color:#1a2938!important}
+.aw-side{background:#080d14!important;border-color:#182535!important}.aw-nav-item.active{background:var(--accent-soft)!important;color:var(--accent)!important;border-color:var(--accent-line)!important}
+.persona-card,.sec-card,.demo-shell{background:linear-gradient(150deg,#0d141e,#090e15)!important;border-color:#1a2938!important}
+.persona-card::before{background:linear-gradient(90deg,var(--accent),var(--violet))!important}
+.persona-card:hover{border-color:var(--accent-line)!important;box-shadow:0 25px 55px rgba(var(--accent-rgb),.09)!important}
+.persona-card .role,.sec-card .badge{color:var(--accent-2)!important}
+.persona-card .score-row b{color:var(--accent-2)!important}
+.cta{background:radial-gradient(ellipse at 50% 0%,rgba(var(--accent-rgb),.12),#080d14 60%)!important;border-color:var(--accent-line)!important;box-shadow:0 30px 90px rgba(0,0,0,.3)}
+.ticker-wrap{background:#070c12!important;border-color:#152231!important}
+.ticker-track span b{color:#8193a6!important}.ticker-track span.adv b{color:var(--green)!important}.ticker-track span.rej b{color:#ff6e83!important}
+.verdict-stamp{border-color:var(--accent)!important;color:var(--accent)!important}
+.verdict-stamp::before{border-color:var(--accent)!important}
+.demo-shell::before{background:linear-gradient(90deg,var(--accent),var(--violet),var(--green))!important}
+.demo-field textarea:focus{border-color:var(--accent-line)!important;box-shadow:0 0 0 3px var(--accent-soft)!important}
+.pill{background:var(--accent-soft)!important;color:var(--accent-2)!important;border-color:var(--accent-line)!important}
+.pill.ok{background:rgba(69,229,154,.08)!important;color:var(--green)!important;border-color:rgba(69,229,154,.2)!important}
+.pill.warn{background:rgba(255,189,89,.08)!important;color:var(--amber)!important;border-color:rgba(255,189,89,.2)!important}
+.bar i{background:linear-gradient(90deg,var(--accent),var(--violet))!important}
+.stage-label{color:#8295aa!important}.stage-label::before{background:var(--accent)!important}
+.floating-customize{
+  position:fixed;right:18px;bottom:18px;z-index:120;padding:11px 14px;border:1px solid var(--accent-line);border-radius:999px;
+  background:rgba(7,12,18,.82);backdrop-filter:blur(15px);color:var(--accent-2);font:600 11px 'JetBrains Mono';cursor:pointer;
+  box-shadow:0 12px 35px rgba(0,0,0,.3);transition:.25s;
+}
+.floating-customize:hover{transform:translateY(-3px);box-shadow:0 16px 45px rgba(var(--accent-rgb),.12)}
+.theme-drawer{position:fixed;inset:0;z-index:300;pointer-events:none}.theme-drawer.open{pointer-events:auto}
+.drawer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.48);opacity:0;transition:.3s;backdrop-filter:blur(3px)}.theme-drawer.open .drawer-backdrop{opacity:1}
+.drawer-panel{position:absolute;right:0;top:0;height:100%;width:min(380px,92vw);background:#091019;border-left:1px solid #203043;box-shadow:-30px 0 100px rgba(0,0,0,.45);padding:30px;transform:translateX(105%);transition:.4s cubic-bezier(.2,.8,.2,1)}
+.theme-drawer.open .drawer-panel{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:36px}.drawer-kicker{font:8px 'JetBrains Mono';letter-spacing:.16em;color:var(--accent);display:block;margin-bottom:7px}.drawer-head h3{font:700 25px 'Space Grotesk';letter-spacing:-.04em}.drawer-close{border:1px solid #203043;background:#0d151f;color:#8495a8;width:34px;height:34px;border-radius:9px;font-size:20px;cursor:pointer}
+.drawer-section{padding:0 0 25px;margin-bottom:25px;border-bottom:1px solid #172635}.drawer-label{display:block;font:9px 'JetBrains Mono';letter-spacing:.12em;color:#66788c;text-transform:uppercase;margin-bottom:13px}
+.theme-swatches{display:grid;gap:7px}.swatch{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid #1a2a3b;background:#0d151f;border-radius:10px;color:#8b9bad;text-align:left;cursor:pointer;font-size:11px}.swatch:hover,.swatch.active{border-color:var(--swatch);color:#e8f0f7;background:color-mix(in srgb,var(--swatch) 7%,#0d151f)}.swatch i{width:13px;height:13px;border-radius:50%;background:var(--swatch);box-shadow:0 0 13px color-mix(in srgb,var(--swatch) 45%,transparent)}.swatch.active::after{content:'✓';margin-left:auto;color:var(--swatch)}
+.mode-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid #1a2a3b;background:#0d151f;color:#dce5ed;border-radius:11px;padding:13px;text-align:left;cursor:pointer}.mode-toggle b,.mode-toggle small{display:block}.mode-toggle b{font-size:11px}.mode-toggle small{font-size:9px;color:#607286;margin-top:3px}.toggle-track{width:35px;height:20px;border-radius:999px;background:#1a2a3b;padding:2px}.toggle-track i{display:block;width:16px;height:16px;border-radius:50%;background:#64778a;transition:.25s}.mode-toggle.on .toggle-track{background:var(--accent-soft)}.mode-toggle.on .toggle-track i{transform:translateX(15px);background:var(--accent)}
+.drawer-preview{border:1px solid var(--accent-line);border-radius:15px;padding:16px;background:radial-gradient(circle at 90% 0%,var(--accent-soft),transparent 55%),#0b141e}.drawer-preview>span{font:8px 'JetBrains Mono';color:var(--accent);letter-spacing:.12em}.drawer-preview div:not(.preview-line){display:flex;align-items:baseline;gap:8px;margin-top:12px}.drawer-preview b{font:700 36px 'Space Grotesk'}.drawer-preview small{color:#687b8f;font-size:9px}.preview-line{height:4px;background:#1a2a3a;border-radius:4px;margin-top:10px}.preview-line i{display:block;width:78%;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--violet))}
+.toast{position:fixed;left:50%;bottom:24px;z-index:400;transform:translate(-50%,20px);opacity:0;padding:10px 14px;border:1px solid var(--accent-line);background:#0b141d;color:#cfe0ed;border-radius:10px;font:10px 'JetBrains Mono';pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:translate(-50%,0)}
+.scroll-progress{position:fixed;top:0;left:0;width:0;height:2px;z-index:500;background:linear-gradient(90deg,var(--accent),var(--violet),var(--pink));box-shadow:0 0 15px var(--red-glow)}
+.focus-mode *{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:.12s!important}
+.mobile-nav{display:none}
+@media(max-width:980px){
+  .modern-links{display:none!important}.mobile-menu{display:block}.nav-login{display:none}
+  .hero-product{transform:none}.hp-sidebar{width:145px;flex-basis:145px}.hp-grid{grid-template-columns:1fr}
+  .debate-card,.decision-card{grid-column:auto}
+}
+@media(max-width:700px){
+  .nav{width:calc(100% - 18px);top:8px!important}.modern-logo small{display:none}.nav-cta{display:none}.hero{padding-top:105px!important}
+  .hero h1{font-size:clamp(43px,14vw,70px)!important}.hero p.lede{font-size:15px!important}
+  .hero-commandbar{font-size:8px}.command-right{display:none}
+  .hero-product{display:block;min-height:0}.hp-sidebar{display:none}.hp-main{padding:15px}.hp-top{display:block}.hp-actions{margin-top:10px}
+  .section{padding:80px 18px!important}.feature{grid-template-columns:1fr!important;gap:38px!important;margin-bottom:90px}
+  .hero-stats{width:100%;display:grid!important;grid-template-columns:1fr 1fr}.hero-stats div{padding:15px!important}.hero-stats div:nth-child(2){border-right:none}.hero-stats div:nth-child(3){border-top:1px solid var(--line)}
+  .personas,.security{grid-template-columns:1fr!important}.demo-shell{padding:18px!important}.floating-customize{right:12px;bottom:12px}
+}
+
+
+/* ===== PREMIUM LEFT SIDEBAR ===== */
+body{
+  padding-left:0!important;
+}
+.app-sidebar{
+  position:fixed;
+  left:16px;
+  top:16px;
+  bottom:16px;
+  width:238px;
+  z-index:160;
+  display:flex;
+  flex-direction:column;
+  padding:19px 13px 13px;
+  border:1px solid rgba(255,255,255,.075);
+  border-radius:22px;
+  background:
+    radial-gradient(circle at 20% 0%,rgba(var(--accent-rgb),.07),transparent 40%),
+    rgba(7,11,17,.88);
+  backdrop-filter:blur(25px) saturate(145%);
+  box-shadow:0 25px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.025);
+  overflow:hidden;
+}
+.app-sidebar::before{
+  content:"";
+  position:absolute;
+  left:0;top:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:.55;
+}
+.side-logo{
+  display:flex;align-items:center;gap:10px;
+  padding:2px 8px 24px;
+}
+.side-logo-mark{
+  width:34px;height:34px;border-radius:11px;
+  display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),#15566c);
+  box-shadow:0 0 30px var(--red-glow);
+}
+.side-logo-mark i{
+  width:14px;height:5px;border-radius:3px;background:#031118;
+  transform:rotate(-35deg);position:relative;
+}
+.side-logo-mark i::after{
+  content:"";position:absolute;width:5px;height:14px;
+  background:#031118;border-radius:3px;left:5px;top:-5px;transform:rotate(70deg);
+}
+.side-logo b{
+  display:block;font:700 16px 'Space Grotesk';letter-spacing:-.04em;color:#eef6fc;
+}
+.side-logo b span{color:var(--accent)}
+.side-logo small{
+  display:block;margin-top:2px;font:6.5px 'JetBrains Mono';
+  letter-spacing:.14em;color:#536477;
+}
+.side-label{
+  padding:0 10px 8px;
+  color:#4e6073;font:700 7px 'JetBrains Mono';
+  letter-spacing:.16em;
+}
+.side-label-gap{margin-top:20px}
+.side-link{
+  position:relative;width:100%;height:41px;
+  display:flex;align-items:center;gap:11px;
+  padding:0 10px;margin:2px 0;
+  border:1px solid transparent;border-radius:10px;
+  background:transparent;color:#718397;
+  font:500 10px 'Inter';text-align:left;cursor:pointer;
+  transition:.2s ease;
+}
+.side-link:hover{
+  color:#dbe8f2;background:rgba(255,255,255,.035);
+  border-color:rgba(255,255,255,.05);
+  transform:translateX(2px);
+}
+.side-link.active{
+  color:var(--accent-2);
+  background:linear-gradient(90deg,var(--accent-soft),rgba(var(--accent-rgb),.025));
+  border-color:var(--accent-line);
+  box-shadow:inset 3px 0 0 var(--accent),0 8px 25px rgba(var(--accent-rgb),.05);
+}
+.side-icon{
+  width:23px;height:23px;display:grid;place-items:center;
+  border-radius:7px;background:rgba(255,255,255,.035);
+  color:#66798d;font-size:13px;
+}
+.side-link.active .side-icon{
+  color:var(--accent);background:rgba(var(--accent-rgb),.10);
+}
+.side-link em{
+  margin-left:auto;font:6px 'JetBrains Mono';color:#3d4d5e;
+  opacity:0;transition:.2s;
+}
+.side-link:hover em{opacity:1}
+.side-link .status-dot{
+  margin-left:auto;width:6px;height:6px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 12px rgba(69,229,154,.6);
+}
+.side-spacer{flex:1;min-height:18px}
+.side-live-card{
+  padding:13px;border:1px solid var(--accent-line);border-radius:13px;
+  background:radial-gradient(circle at 100% 0%,var(--accent-soft),transparent 55%),#0b131d;
+  margin-bottom:9px;
+}
+.side-live-top{
+  display:flex;align-items:center;gap:6px;
+  font:7px 'JetBrains Mono';letter-spacing:.1em;color:#66798c;
+}
+.side-live-top b{margin-left:auto;color:var(--green);font-size:7px}
+.side-live-card strong{
+  display:block;margin-top:10px;font:600 11px 'Space Grotesk';color:#dbe7ef;
+}
+.side-live-card small{
+  display:block;margin-top:3px;color:#526477;font-size:8px;
+}
+.side-progress{height:3px;margin-top:11px;background:#172533;border-radius:4px;overflow:hidden}
+.side-progress i{
+  display:block;width:76%;height:100%;
+  background:linear-gradient(90deg,var(--accent),var(--violet));
+  border-radius:4px;
+  animation:sideLoad 2.5s ease-in-out infinite alternate;
+}
+@keyframes sideLoad{from{width:68%}to{width:88%}}
+.side-profile{
+  width:100%;display:flex;align-items:center;gap:9px;
+  padding:9px;border:1px solid #182636;border-radius:11px;
+  background:rgba(255,255,255,.025);color:#c9d5df;text-align:left;cursor:pointer;
+}
+.avatar{
+  width:27px;height:27px;display:grid;place-items:center;
+  border-radius:8px;background:linear-gradient(135deg,#1a3444,var(--accent));
+  color:#041016;font:700 10px 'Space Grotesk';
+}
+.side-profile b,.side-profile small{display:block}.side-profile b{font-size:8px}.side-profile small{font-size:7px;color:#526476;margin-top:2px}
+.profile-more{margin-left:auto;color:#4d6073;font-size:10px;letter-spacing:1px}
+.sidebar-mobile-toggle,.sidebar-overlay{display:none}
+
+/* Content moves to the right on desktop while keeping hero full-width */
+@media(min-width:1101px){
+  .nav{margin-left:270px!important;width:calc(100% - 286px)!important;max-width:none!important}
+  .hero,.section{margin-left:255px!important;max-width:calc(100% - 255px)!important}
+  .hero-product,.hero-commandbar{width:min(100%,1030px)}
+  .ticker-wrap{margin-left:255px!important}
+  footer{margin-left:255px!important}
+}
+
+/* Make the side navigation the primary navigation */
+@media(max-width:1100px){
+  .app-sidebar{
+    transform:translateX(-115%);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    left:9px;top:9px;bottom:9px;
+  }
+  .app-sidebar.open{transform:translateX(0)}
+  .sidebar-mobile-toggle{
+    display:grid;place-items:center;position:fixed;left:14px;top:14px;z-index:180;
+    width:42px;height:42px;border:1px solid var(--accent-line);border-radius:12px;
+    background:rgba(7,12,18,.84);color:var(--accent);backdrop-filter:blur(16px);
+    cursor:pointer;font-size:17px;
+  }
+  .sidebar-overlay{
+    position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.55);
+    backdrop-filter:blur(3px);
+  }
+  .sidebar-overlay.open{display:block}
+  .nav{padding-left:65px!important}
+}
+@media(max-width:700px){
+  .sidebar-mobile-toggle{top:10px;left:10px}
+  .nav{padding-left:60px!important}
+}
+
+
+/* ===== ACCOUNT / PEOPLE MODALS — preserves the original PanelAI visual language ===== */
+.panel-modal{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.62);backdrop-filter:blur(10px)}
+.panel-modal.open{display:flex}.panel-modal-card{width:min(620px,100%);background:#091019;border:1px solid #26384a;border-radius:18px;box-shadow:0 30px 100px rgba(0,0,0,.55);padding:28px;color:#e8f0f7}
+.panel-modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}.panel-modal-head h3{font:700 24px 'Space Grotesk';margin:0}.panel-modal-head small{display:block;color:#66788c;font:9px 'JetBrains Mono';letter-spacing:.14em;margin-bottom:7px}.panel-modal-close{border:1px solid #203043;background:#0d151f;color:#8495a8;width:34px;height:34px;border-radius:9px;font-size:20px;cursor:pointer}.panel-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.panel-field{display:grid;gap:7px}.panel-field.full{grid-column:1/-1}.panel-field label{font:9px 'JetBrains Mono';letter-spacing:.1em;color:#66788c;text-transform:uppercase}.panel-field input,.panel-field textarea,.panel-field select{width:100%;background:#0d151f;border:1px solid #1a2a3b;color:#e8f0f7;border-radius:9px;padding:11px 12px;outline:none}.panel-field textarea{min-height:110px;resize:vertical}.panel-field input:focus,.panel-field textarea:focus,.panel-field select:focus{border-color:var(--accent)}.panel-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+@media(max-width:650px){.panel-form-grid{grid-template-columns:1fr}.panel-field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+
+<aside class="app-sidebar" id="app-sidebar">
+  <div class="side-logo">
+    <span class="side-logo-mark"><i></i></span>
+    <div><b>panel<span>ai</span></b><small>HIRING INTELLIGENCE</small></div>
+  </div>
+
+  <div class="side-label">WORKSPACE</div>
+  <button class="side-link active" data-target="live-panel" onclick="sideNavigate('live-panel',this)">
+    <span class="side-icon">⌁</span><span>Live Panel</span><em>⌘1</em>
+  </button>
+  <button class="side-link" data-target="dashboard" onclick="sideNavigate('dashboard',this)">
+    <span class="side-icon">▦</span><span>Dashboard</span><em>⌘2</em>
+  </button>
+  <button class="side-link" data-target="personas" onclick="sideNavigate('personas',this)">
+    <span class="side-icon">◉</span><span>AI Personas</span><em>⌘3</em>
+  </button>
+  <button class="side-link" data-target="debate" onclick="sideNavigate('debate',this)">
+    <span class="side-icon">↯</span><span>AI Debate</span><em>⌘4</em>
+  </button>
+  <button class="side-link" data-target="report" onclick="sideNavigate('report',this)">
+    <span class="side-icon">▤</span><span>Reports</span><em>⌘5</em>
+  </button>
+  <button class="side-link" onclick="openPersonModal()">
+    <span class="side-icon">＋</span><span>New Person</span>
+  </button>
+  <button class="side-link" onclick="revealApp('live-panel');toast('New case workspace opened')">
+    <span class="side-icon">◈</span><span>New Case</span>
+  </button>
+
+  <div class="side-label side-label-gap">SYSTEM</div>
+  <button class="side-link" onclick="openThemeDrawer()">
+    <span class="side-icon">✦</span><span>Appearance</span>
+  </button>
+  <button class="side-link" onclick="openSignInModal()">
+    <span class="side-icon">◌</span><span>Sign in / Account</span><b class="status-dot"></b>
+  </button>
+
+  <div class="side-spacer"></div>
+
+  <div class="side-live-card">
+    <div class="side-live-top"><span class="live-pulse"></span><span>AI ENGINE</span><b>LIVE</b></div>
+    <strong>Panel ready</strong>
+    <small>4 agents · 1 judge</small>
+    <div class="side-progress"><i></i></div>
+  </div>
+
+  <button class="side-profile" onclick="toast('Demo workspace')">
+    <span class="avatar">M</span>
+    <span><b>Demo workspace</b><small>Free preview</small></span>
+    <span class="profile-more">•••</span>
+  </button>
+</aside>
+
+<button class="sidebar-mobile-toggle" onclick="toggleAppSidebar()" aria-label="Open menu">☰</button>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleAppSidebar()"></div>
+
+
+
+<nav class="nav modern-nav">
+  <a class="logo modern-logo" href="#landing" aria-label="PanelAI home">
+    <span class="mark modern-mark"><span></span></span>
+    <span>Panel<span class="logo-ai">AI</span></span>
+    <small>INTELLIGENT HIRING</small>
+  </a>
+
+  <div class="nav-links modern-links">
+    <button type="button" onclick="revealApp('live-panel')">Live Panel</button>
+    <button type="button" onclick="revealApp('dashboard')">Workspace</button>
+    <button type="button" onclick="revealApp('personas')">AI Panel</button>
+    <button type="button" onclick="revealApp('debate')">Debate</button>
+    <button type="button" onclick="revealApp('report')">Reports</button>
+  </div>
+
+  <div class="nav-actions modern-actions">
+    <button class="icon-btn" type="button" onclick="openThemeDrawer()" aria-label="Customize appearance">✦</button>
+    <button class="btn btn-ghost nav-login" type="button" onclick="openSignInModal()">Log in</button>
+    <button class="btn btn-red nav-cta" type="button" onclick="revealApp('live-panel')">Launch Panel <span>↗</span></button>
+    <button class="mobile-menu" type="button" onclick="toggleMobileNav()" aria-label="Open navigation">☰</button>
+  </div>
+</nav>
+
+<div class="mobile-nav" id="mobile-nav">
+  <button onclick="revealApp('live-panel');toggleMobileNav()">Live Panel</button>
+  <button onclick="revealApp('dashboard');toggleMobileNav()">Workspace</button>
+  <button onclick="revealApp('personas');toggleMobileNav()">AI Panel</button>
+  <button onclick="revealApp('debate');toggleMobileNav()">Debate</button>
+  <button onclick="revealApp('report');toggleMobileNav()">Reports</button>
+</div>
+
+
+
+
+<div class="panel-modal" id="signin-modal" aria-hidden="true">
+  <div class="panel-modal-card">
+    <div class="panel-modal-head"><div><small>WORKSPACE ACCESS</small><h3>Sign in to PanelAI</h3></div><button class="panel-modal-close" onclick="closePanelModal('signin-modal')">×</button></div>
+    <div class="panel-form-grid">
+      <div class="panel-field"><label>Full name</label><input id="account-name" placeholder="Your name"></div>
+      <div class="panel-field"><label>Email</label><input id="account-email" type="email" placeholder="you@example.com"></div>
+      <div class="panel-field"><label>Phone number</label><input id="account-phone" placeholder="+91 ..."></div>
+      <div class="panel-field"><label>Role</label><select id="account-role"><option>Recruiter</option><option>Hiring Manager</option><option>Founder</option><option>Reviewer</option></select></div>
+      <div class="panel-field full"><label>Organization</label><input id="account-org" placeholder="Company / College / Team"></div>
+    </div>
+    <div class="panel-modal-actions"><button class="btn btn-ghost" onclick="closePanelModal('signin-modal')">Cancel</button><button class="btn btn-red" onclick="savePanelAccount()">Continue →</button></div>
+  </div>
+</div>
+<div class="panel-modal" id="person-modal" aria-hidden="true">
+  <div class="panel-modal-card">
+    <div class="panel-modal-head"><div><small>CANDIDATE WORKSPACE</small><h3>Add a new person</h3></div><button class="panel-modal-close" onclick="closePanelModal('person-modal')">×</button></div>
+    <div class="panel-form-grid">
+      <div class="panel-field"><label>Name</label><input id="person-name" placeholder="Candidate name"></div>
+      <div class="panel-field"><label>Email</label><input id="person-email" type="email" placeholder="candidate@example.com"></div>
+      <div class="panel-field"><label>Phone number</label><input id="person-phone" placeholder="+91 ..."></div>
+      <div class="panel-field"><label>Target role</label><input id="person-role" placeholder="Backend Engineer"></div>
+      <div class="panel-field full"><label>Notes</label><textarea id="person-notes" placeholder="Short candidate notes"></textarea></div>
+    </div>
+    <div class="panel-modal-actions"><button class="btn btn-ghost" onclick="closePanelModal('person-modal')">Cancel</button><button class="btn btn-red" onclick="savePanelPerson()">Add person →</button></div>
+  </div>
+</div>
+<button class="floating-customize" type="button" onclick="openThemeDrawer()" aria-label="Customize PanelAI">✦ <span>Customize</span></button>
+
+<aside class="theme-drawer" id="theme-drawer" aria-hidden="true">
+  <div class="drawer-backdrop" onclick="closeThemeDrawer()"></div>
+  <div class="drawer-panel">
+    <div class="drawer-head">
+      <div><span class="drawer-kicker">CONTROL CENTER</span><h3>Make it yours.</h3></div>
+      <button class="drawer-close" onclick="closeThemeDrawer()">×</button>
+    </div>
+
+    <div class="drawer-section">
+      <span class="drawer-label">Accent color</span>
+      <div class="theme-swatches">
+        <button class="swatch active" data-theme="cyan" style="--swatch:#35d8ff" onclick="setTheme('cyan')"><i></i><span>Electric Cyan</span></button>
+        <button class="swatch" data-theme="violet" style="--swatch:#9b7cff" onclick="setTheme('violet')"><i></i><span>Violet</span></button>
+        <button class="swatch" data-theme="green" style="--swatch:#45e59a" onclick="setTheme('green')"><i></i><span>Emerald</span></button>
+        <button class="swatch" data-theme="pink" style="--swatch:#ff65b3" onclick="setTheme('pink')"><i></i><span>Neon Pink</span></button>
+        <button class="swatch" data-theme="amber" style="--swatch:#ffbd59" onclick="setTheme('amber')"><i></i><span>Amber</span></button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <span class="drawer-label">Experience</span>
+      <button class="mode-toggle" id="mode-toggle" onclick="toggleFocusMode()">
+        <span><b>Focus mode</b><small>Reduce visual motion</small></span><span class="toggle-track"><i></i></span>
+      </button>
+    </div>
+
+    <div class="drawer-preview">
+      <span>LIVE PREVIEW</span>
+      <div><b>92</b><small>panel confidence</small></div>
+      <div class="preview-line"><i></i></div>
+    </div>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+<div class="scroll-progress" id="scroll-progress"></div>
+
+<div class="ticker-wrap" aria-hidden="true">
+  <div class="ticker-track" id="ticker-track"></div>
+</div>
+
+<!-- HERO (landing view — shown first) -->
+<section class="hero" id="landing">
+  <div class="hero-glow"></div>
+  <div class="verdict-stamp hero-stamp reveal" id="hero-stamp">
+    <span class="vs-top">Panel verdict</span>
+    <span class="vs-main">Advance</span>
+    <span class="vs-bot">Case No. 0482</span>
+  </div>
+  <div class="hero-badge"><span class="live-dot"></span> Case file open · 24 debates in progress</div>
+  <h1>Hiring decisions,<br>with <span class="accent">intelligence</span> behind them.</h1>
+  <p class="lede">Four specialist AI agents think independently, challenge each other with evidence, and turn messy hiring signals into one clear, auditable decision.</p>
+  
+  <div class="hero-commandbar">
+    <div class="command-left"><span class="live-pulse"></span><span>Panel engine online</span></div>
+    <div class="command-right"><span>4 agents</span><i></i><span>1 judge</span><i></i><span>evidence-first</span></div>
+  </div>
+
+  <div class="hero-product">
+    <div class="hp-sidebar">
+      <div class="hp-brand"><span></span> panelai</div>
+      <div class="hp-nav active">⌂ <span>Overview</span></div>
+      <div class="hp-nav">◎ <span>Candidates</span></div>
+      <div class="hp-nav">◈ <span>AI Panels</span></div>
+      <div class="hp-nav">↯ <span>Debates</span></div>
+      <div class="hp-nav">▤ <span>Reports</span></div>
+      <div class="hp-nav">⚙ <span>Settings</span></div>
+      <div class="hp-sidebar-bottom"><span class="status-ring"></span><div><b>System healthy</b><small>All agents ready</small></div></div>
+    </div>
+
+    <div class="hp-main">
+      <div class="hp-top">
+        <div><div class="hp-kicker">Hiring intelligence / live</div><h3>Senior Product Engineer</h3></div>
+        <div class="hp-actions"><span class="mini-pill">12 candidates</span><span class="mini-pill bright">Panel ready</span></div>
+      </div>
+
+      <div class="hp-grid">
+        <div class="hp-card score-card">
+          <div class="hp-card-head"><span>Panel confidence</span><span>LIVE</span></div>
+          <div class="score-ring"><b>92</b><small>/100</small></div>
+          <div class="score-line"><span>Consensus</span><strong>High</strong></div>
+          <div class="tiny-bar"><i style="width:92%"></i></div>
+        </div>
+
+        <div class="hp-card">
+          <div class="hp-card-head"><span>Agent verdicts</span><span>04</span></div>
+          <div class="agent-row"><span class="agent-dot cyan"></span><div><b>Technical</b><small>Architecture depth</small></div><strong>94</strong></div>
+          <div class="agent-row"><span class="agent-dot violet"></span><div><b>Hiring Manager</b><small>Role fit</small></div><strong>91</strong></div>
+          <div class="agent-row"><span class="agent-dot green"></span><div><b>People & Culture</b><small>Collaboration</small></div><strong>89</strong></div>
+          <div class="agent-row"><span class="agent-dot pink"></span><div><b>Skeptic</b><small>Risk scan</small></div><strong>84</strong></div>
+        </div>
+
+        <div class="hp-card debate-card">
+          <div class="hp-card-head"><span>Live debate</span><span class="live-label"><i></i>STREAMING</span></div>
+          <div class="debate-mini"><b>Technical</b><span>→</span><p>Strong systems ownership. Evidence supports the claim.</p></div>
+          <div class="debate-mini"><b>Skeptic</b><span>→</span><p>Challenge: benchmark source is not independently verified.</p></div>
+          <div class="debate-mini"><b>Judge</b><span>✓</span><p>Risk noted. Overall evidence still supports advancing.</p></div>
+        </div>
+
+        <div class="hp-card decision-card">
+          <div><span class="decision-label">RECOMMENDATION</span><b>ADVANCE</b><p>Evidence-backed decision ready for review.</p></div>
+          <span class="decision-arrow">↗</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-ctas">
+    <button class="btn btn-red btn-lg" type="button" onclick="revealApp('live-panel')">Run a live panel</button>
+    <button class="btn btn-ghost btn-lg" type="button" onclick="revealApp('dashboard')">See how it works ↓</button>
+  </div>
+  <div class="hero-stats">
+    <div><b data-count="38" data-suffix="%">0%</b><span>FASTER TIME-TO-HIRE</span></div>
+    <div><b data-count="92" data-suffix="%">0%</b><span>AVG. DECISION CONFIDENCE</span></div>
+    <div><b data-count="4" data-suffix="×">0×</b><span>FASTER PANEL REVIEWS</span></div>
+    <div><b>24/7</b><span>PANELS ACTIVELY DELIBERATING</span></div>
+  </div>
+</section>
+
+<!-- Everything below is hidden until "Start a panel" is clicked -->
+<div id="app-content">
+
+<!-- LIVE PANEL: the actual working multi-agent system -->
+<section class="section live-panel-section" id="live-panel">
+  <div class="section-head">
+    <div class="section-eyebrow">Exhibit 0 <span class="case-no">— Run a real panel</span></div>
+    <h2>This isn't a mockup. Convene it yourself.</h2>
+    <p>Paste a resume, interview transcript, and optional job description. Four independent AI personas form their own opinions without cross-visibility, challenge evidence in a real debate, and a separate Judge produces the final decision.</p>
+  </div>
+
+  <div class="demo-shell">
+    <div class="demo-inputs">
+      <div class="demo-field">
+        <label>Resume</label>
+        <textarea id="input-resume" placeholder="Paste the candidate's resume here…"></textarea>
+      </div>
+      <div class="demo-field">
+        <label>Interview transcript</label>
+        <textarea id="input-transcript" placeholder="Paste the interview transcript here…"></textarea>
+      </div>
+    </div>
+    <div class="demo-actions">
+      <button class="btn btn-red btn-lg" type="button" id="run-panel-btn" onclick="runPanel()">Convene the panel →</button>
+      <button class="btn btn-ghost" type="button" onclick="loadSampleCandidate()">Load sample candidate</button>
+      <span class="demo-note" id="demo-status"></span>
+      <button class="btn btn-ghost" type="button" onclick="configureBackend()">AI backend</button>
+    </div>
+
+    <div id="demo-error-slot"></div>
+
+    <!-- STAGE 1: PROFILE -->
+    <div class="stage" id="stage-profile">
+      <div class="stage-label">Step 1 — Candidate profile builder</div>
+      <div id="profile-output"></div>
+    </div>
+
+    <!-- STAGE 2: INDEPENDENT VERDICTS -->
+    <div class="stage" id="stage-agents">
+      <div class="stage-label">Step 2 — Four independent verdicts (no cross-visibility)</div>
+      <div class="agent-grid" id="agent-output"></div>
+    </div>
+
+    <!-- STAGE 3: DEBATE -->
+    <div class="stage" id="stage-debate">
+      <div class="stage-label">Step 3 — Live debate</div>
+      <div class="debate-thread" id="debate-output"></div>
+    </div>
+
+    <!-- STAGE 4: JUDGE / FINAL REPORT -->
+    <div class="stage" id="stage-judge">
+      <div class="stage-label">Step 4 — Judge's final report</div>
+      <div class="judge-shell" id="judge-output"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURE 1: DASHBOARD -->
+<section class="section" id="dashboard">
+  <div class="section-eyebrow">Exhibit A <span class="case-no">— Workspace</span></div>
+  <div class="feature reveal">
+    <div class="feature-copy">
+      <h3>One dashboard, every open role.</h3>
+      <p>See every candidate in flight, their stage, score, and next action — without opening a single spreadsheet. Quick actions and activity stream keep the whole team moving in sync.</p>
+      <ul class="feature-list">
+        <li>Live candidate list with stage, score, and one-tap shortlist / message</li>
+        <li>Quick stats — avg. time to hire, pass rate, active panels</li>
+        <li>Activity stream logs every panel launch, score, and note in real time</li>
+      </ul>
+    </div>
+    <div class="app-window">
+      <div class="aw-bar"><span class="aw-dot r"></span><span class="aw-dot"></span><span class="aw-dot"></span><span class="aw-url">panelai.app/dashboard</span></div>
+      <div class="aw-body">
+        <div class="aw-side">
+          <div class="aw-logo"><i></i>PanelAI</div>
+          <div class="aw-nav-item active"><i></i>Candidates</div>
+          <div class="aw-nav-item"><i></i>Panels</div>
+          <div class="aw-nav-item"><i></i>Debates</div>
+          <div class="aw-nav-item"><i></i>Reports</div>
+          <div class="aw-nav-item"><i></i>Settings</div>
+        </div>
+        <div class="aw-main">
+          <div class="aw-row">
+            <div class="aw-card"><div class="lbl">Open roles</div><div class="val">12</div></div>
+            <div class="aw-card"><div class="lbl">Avg time to hire</div><div class="val">32d</div></div>
+            <div class="aw-card"><div class="lbl">Pass rate</div><div class="val red">48%</div></div>
+          </div>
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Ana Morales</div><div class="sub">Senior Backend Engineer · San Francisco</div></div><div class="score">89</div></div>
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Marcus Lee</div><div class="sub">Product Designer · Take-home stage</div></div><div class="score">76</div></div>
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Priya Nair</div><div class="sub">Data Scientist · Assessment · 92</div></div><span class="pill ok">Shortlist</span></div>
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Ethan Park</div><div class="sub">DevOps Engineer · Phone screen</div></div><div class="score">68</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE 2: PROFILE / PARSED FIELDS -->
+  <div class="feature reverse reveal">
+    <div class="feature-copy">
+      <div class="section-eyebrow" style="margin-bottom:14px;">Exhibit B <span class="case-no">— Candidate file</span></div>
+      <h3>Every resume, parsed and structured instantly.</h3>
+      <p>Upload a resume or import from your ATS — PanelAI extracts work history, skills, and evidence links into a clean profile every persona can evaluate against.</p>
+      <ul class="feature-list">
+        <li>Resume &amp; parsed-field editor with confidence indicator</li>
+        <li>Work history, skills &amp; proficiency, assessments and interview notes in one place</li>
+        <li>PII redaction toggles, ready for review by any persona</li>
+      </ul>
+    </div>
+    <div class="app-window">
+      <div class="aw-bar"><span class="aw-dot r"></span><span class="aw-dot"></span><span class="aw-dot"></span><span class="aw-url">panelai.app/profile/maya-alvarez</span></div>
+      <div class="aw-body">
+        <div class="aw-main" style="padding-top:20px;">
+          <div class="aw-row">
+            <div class="aw-card">
+              <div class="lbl">Resume parsed</div>
+              <div class="bar" style="margin-top:8px;"><i style="width:98%"></i></div>
+              <div class="delta">98% complete</div>
+            </div>
+            <div class="aw-card">
+              <div class="lbl">Availability</div>
+              <div class="val" style="font-size:14px;">2 weeks notice</div>
+            </div>
+          </div>
+          <div class="aw-card">
+            <div class="lbl">Work history</div>
+            <div style="font-size:12.5px; font-weight:700; margin:8px 0 2px;">Acme Cloud — Staff Software Engineer</div>
+            <p style="font-size:11.5px; color:var(--text-dim); line-height:1.6;">Led backend platform migration to Go and gRPC · Reduced latency 35% across public APIs</p>
+          </div>
+          <div class="aw-row">
+            <div class="aw-card"><span class="pill">Go · Expert</span></div>
+            <div class="aw-card"><span class="pill ok">Kubernetes · Advanced</span></div>
+            <div class="aw-card"><span class="pill warn">gRPC · Advanced</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONAS -->
+<section class="section" id="personas">
+  <div class="section-head">
+    <div class="section-eyebrow">Exhibit C <span class="case-no">— Configure the panel</span></div>
+    <h2>Four personas. One weighted verdict.</h2>
+    <p>Choose which specialists sit on this review and how much say each one gets — every score, rationale, and disagreement is fully traceable.</p>
+  </div>
+  <div class="personas">
+    <div class="persona-card reveal" style="--i:0;">
+      <span class="exhibit-tag">C.01</span>
+      <div class="role">Weight 40%</div>
+      <h4>Technical</h4>
+      <div class="weight">Reads code, systems, and depth</div>
+      <p>Evaluates architecture calls, algorithmic reasoning, and hands-on artifacts against the role's technical bar.</p>
+      <div class="score-row"><b>85</b><span>PASS</span></div>
+    </div>
+    <div class="persona-card reveal" style="--i:1;">
+      <span class="exhibit-tag">C.02</span>
+      <div class="role">Weight 25%</div>
+      <h4>HR</h4>
+      <div class="weight">Reads culture and retention signal</div>
+      <p>Weighs communication style, retention history, and compensation alignment against team norms.</p>
+      <div class="score-row"><b>72</b><span>HOLD</span></div>
+    </div>
+    <div class="persona-card reveal" style="--i:2;">
+      <span class="exhibit-tag">C.03</span>
+      <div class="role">Weight 25%</div>
+      <h4>Hiring Manager</h4>
+      <div class="weight">Reads roadmap fit</div>
+      <p>Looks for hands-on experience aligned with roadmap priorities and cross-functional delivery.</p>
+      <div class="score-row"><b>78</b><span>CONSIDER</span></div>
+    </div>
+    <div class="persona-card reveal" style="--i:3;">
+      <span class="exhibit-tag">C.04</span>
+      <div class="role">Weight 10%</div>
+      <h4>Skeptic</h4>
+      <div class="weight">Reads for risk and gaps</div>
+      <p>Actively hunts for unverified claims, thin evidence, and functional-leadership blind spots.</p>
+      <div class="score-row"><b>64</b><span>REJECT</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURE 3: DEBATE -->
+<section class="section" id="debate">
+  <div class="feature reveal">
+    <div class="feature-copy">
+      <div class="section-eyebrow" style="margin-bottom:14px;">Exhibit D <span class="case-no">— Live debate</span></div>
+      <h3>Disagreements happen in the open.</h3>
+      <p>Every claim comes with evidence. Personas challenge each other directly — moderator notes, pinned evidence, and confidence scores keep the whole thread auditable.</p>
+      <ul class="feature-list">
+        <li>Claims, counter-claims, and cited evidence for every score</li>
+        <li>Consensus map — agreements vs. disagreements at a glance</li>
+        <li>Re-run the debate instantly with different evidence weights</li>
+      </ul>
+    </div>
+    <div class="app-window">
+      <div class="aw-bar"><span class="aw-dot r"></span><span class="aw-dot"></span><span class="aw-dot"></span><span class="aw-url">panelai.app/debate/A142</span></div>
+      <div class="aw-body">
+        <div class="aw-main" style="padding-top:20px; gap:10px;">
+          <div class="chat-line reveal" style="--i:0;"><div class="who"><i></i>Technical</div><p>Strong system design experience across distributed services. Recommend advancing.</p></div>
+          <div class="chat-line reveal" style="--i:1;"><div class="who"><i></i>Skeptic</div><p>Claim overstates maintenance burden reduction — requesting raw benchmark logs.</p></div>
+          <div class="chat-line reveal" style="--i:2;"><div class="who"><i></i>Analyst</div><p>Counter: benchmarks excluded peak-traffic scenarios. Re-running with edge cases.</p></div>
+          <div class="aw-row" style="margin-top:4px;">
+            <div class="aw-card"><div class="lbl">Consensus</div><div class="val red">84%</div></div>
+            <div class="aw-card"><div class="lbl">Action</div><span class="pill ok">Interview candidate</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURE 4: FINAL REPORT -->
+  <div class="feature reverse reveal" id="report">
+    <div class="feature-copy">
+      <div class="section-eyebrow" style="margin-bottom:14px;">Exhibit E <span class="case-no">— Final report</span></div>
+      <h3>A verdict you can defend to anyone.</h3>
+      <p>Executive summary, key strengths, risks and mitigations, and every piece of supporting evidence — packaged into one report, ready to export or push to your ATS.</p>
+      <ul class="feature-list">
+        <li>Executive summary with composite score and recommendation</li>
+        <li>Key risks &amp; mitigations, debate highlights, evidence appendix</li>
+        <li>One click: export PDF, send to ATS, or request human review</li>
+      </ul>
+    </div>
+    <div class="app-window">
+      <div class="aw-bar"><span class="aw-dot r"></span><span class="aw-dot"></span><span class="aw-dot"></span><span class="aw-url">panelai.app/report/A142</span></div>
+      <div class="aw-body">
+        <div class="aw-main" style="padding-top:20px;">
+          <div class="aw-row">
+            <div class="aw-card"><div class="lbl">Composite score</div><div class="val red">4.2 <span class="delta">(+2%)</span></div></div>
+            <div class="aw-card"><div class="lbl">Recommendation</div><span class="pill ok">Advance</span></div>
+          </div>
+          <div class="aw-card">
+            <div class="lbl">Key strengths</div>
+            <p style="font-size:11.5px; color:var(--text-dim); margin-top:6px; line-height:1.6;">Strategic product thinking · Cross-functional communication · Rapid prototyping</p>
+          </div>
+          <div class="aw-card">
+            <div class="lbl">Key risks</div>
+            <p style="font-size:11.5px; color:var(--text-dim); margin-top:6px; line-height:1.6;">Limited enterprise design-system exposure — mitigated by 90-day mentorship plan.</p>
+          </div>
+          <div class="aw-row">
+            <div class="aw-card" style="text-align:center;"><span class="pill">Export PDF</span></div>
+            <div class="aw-card" style="text-align:center;"><span class="pill">Send to ATS</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURE 5: SETTINGS -->
+<section class="section">
+  <div class="feature reveal">
+    <div class="feature-copy">
+      <div class="section-eyebrow" style="margin-bottom:14px;">Exhibit F <span class="case-no">— Administration</span></div>
+      <h3>Full control, full audit trail.</h3>
+      <p>Manage who's on the team, how each persona is configured, and exactly what data they can see — with every change logged automatically.</p>
+      <ul class="feature-list">
+        <li>Team &amp; permissions with role-based access</li>
+        <li>Persona configuration — behavior weights, response style, evidence sensitivity</li>
+        <li>Immutable audit log for every score, edit, and export</li>
+      </ul>
+    </div>
+    <div class="app-window">
+      <div class="aw-bar"><span class="aw-dot r"></span><span class="aw-dot"></span><span class="aw-dot"></span><span class="aw-url">panelai.app/settings</span></div>
+      <div class="aw-body">
+        <div class="aw-side">
+          <div class="aw-logo"><i></i>Settings</div>
+          <div class="aw-nav-item active"><i></i>Team &amp; Permissions</div>
+          <div class="aw-nav-item"><i></i>Persona Config</div>
+          <div class="aw-nav-item"><i></i>Data &amp; Privacy</div>
+          <div class="aw-nav-item"><i></i>Integrations</div>
+          <div class="aw-nav-item"><i></i>Audit &amp; Compliance</div>
+        </div>
+        <div class="aw-main">
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Lakshmi Rao</div><div class="sub">Panel lead · Owner</div></div><span class="pill ok">Active</span></div>
+          <div class="aw-list-item"><div class="aw-avatar"></div><div><div class="who">Carlos Mendez</div><div class="sub">Recruiter · Editor</div></div><span class="pill">Pending</span></div>
+          <div class="aw-card">
+            <div class="lbl">Persona weighting</div>
+            <div class="bar" style="margin-top:10px;"><i style="width:70%"></i></div>
+            <div class="delta">Conservative ← → Aggressive</div>
+          </div>
+          <div class="aw-card"><div class="lbl">Compliance</div><span class="pill ok">All systems green · No critical alerts</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECURITY -->
+<section class="section" id="security">
+  <div class="section-head">
+    <div class="section-eyebrow">Trust</div>
+    <h2>Built for teams that answer to compliance</h2>
+    <p>Every debate, edit, and export is logged. PII redaction and role-based access are on by default.</p>
+  </div>
+  <div class="security">
+    <div class="sec-card reveal" style="--i:0;"><div class="badge"><i>✓</i>SOC 2 Type II</div><h4>Independently audited</h4><p>Annual third-party audits covering security, availability, and confidentiality controls.</p></div>
+    <div class="sec-card reveal" style="--i:1;"><div class="badge"><i>✓</i>ISO 27001</div><h4>Certified information security</h4><p>Formal information security management system, reviewed and certified on a recurring cycle.</p></div>
+    <div class="sec-card reveal" style="--i:2;"><div class="badge"><i>✓</i>GDPR &amp; CCPA ready</div><h4>Data handling you can point to</h4><p>Configurable retention policies, PII redaction toggles, and a full immutable audit log.</p></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="verdict-stamp cta-stamp reveal" id="cta-stamp">
+    <span class="vs-top">Case status</span>
+    <span class="vs-main">Closed</span>
+    <span class="vs-bot">Verdict on file</span>
+  </div>
+  <h2>Stop guessing. Start deciding.</h2>
+  <p>Connect a resume, choose your personas, and watch the debate unfold in minutes — not days.</p>
+  <button class="btn btn-red btn-lg" type="button" onclick="revealApp('dashboard')">Start your first panel →</button>
+</section>
+
+<footer>
+  <div class="fl">© 2026 PanelAI. Built for fairness in hiring.</div>
+  <div class="fr">
+    <button type="button" onclick="return false;">Site map</button>
+    <button type="button" onclick="return false;">Privacy</button>
+    <button type="button" onclick="return false;">Help center</button>
+  </div>
+</footer>
+
+</div><!-- /#app-content -->
+
+
+<script>
+(function(){
+  window.openThemeDrawer=function(){
+    var d=document.getElementById('theme-drawer');
+    if(d){d.classList.add('open');d.setAttribute('aria-hidden','false');}
+  };
+  window.closeThemeDrawer=function(){
+    var d=document.getElementById('theme-drawer');
+    if(d){d.classList.remove('open');d.setAttribute('aria-hidden','true');}
+  };
+  window.toggleMobileNav=function(){
+    var m=document.getElementById('mobile-nav');
+    if(!m)return;
+    m.classList.toggle('open');
+  };
+  window.setTheme=function(theme){
+    var themes={
+      cyan:{a:'#35d8ff',a2:'#7cf1ff',rgb:'53,216,255'},
+      violet:{a:'#9b7cff',a2:'#c2b3ff',rgb:'155,124,255'},
+      green:{a:'#45e59a',a2:'#8af3bd',rgb:'69,229,154'},
+      pink:{a:'#ff65b3',a2:'#ff9dce',rgb:'255,101,179'},
+      amber:{a:'#ffbd59',a2:'#ffd98d',rgb:'255,189,89'}
+    };
+    var t=themes[theme]||themes.cyan;
+    document.documentElement.style.setProperty('--accent',t.a);
+    document.documentElement.style.setProperty('--accent-2',t.a2);
+    document.documentElement.style.setProperty('--accent-rgb',t.rgb);
+    document.querySelectorAll('.swatch').forEach(function(x){x.classList.toggle('active',x.dataset.theme===theme);});
+    try{localStorage.setItem('panelai-theme',theme)}catch(e){}
+    toast(theme.charAt(0).toUpperCase()+theme.slice(1)+' theme applied');
+  };
+  window.toggleFocusMode=function(){
+    document.body.classList.toggle('focus-mode');
+    var b=document.getElementById('mode-toggle');
+    if(b)b.classList.toggle('on',document.body.classList.contains('focus-mode'));
+    toast(document.body.classList.contains('focus-mode')?'Focus mode on':'Full motion restored');
+  };
+  window.toast=function(msg){
+    var t=document.getElementById('toast'); if(!t)return;
+    t.textContent=msg;t.classList.add('show');clearTimeout(window.__toast);
+    window.__toast=setTimeout(function(){t.classList.remove('show')},1800);
+  };
+  window.addEventListener('scroll',function(){
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var p=h>0?(window.scrollY/h)*100:0;
+    var bar=document.getElementById('scroll-progress');if(bar)bar.style.width=p+'%';
+  },{passive:true});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')closeThemeDrawer();
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openThemeDrawer();}
+  });
+  try{
+    var saved=localStorage.getItem('panelai-theme');
+    if(saved)setTheme(saved);
+  }catch(e){}
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  const state = {
+    running: false,
+    activeCase: null,
+    results: null,
+    apiEndpoint: localStorage.getItem("panelai-api-endpoint") || "",
+    abortController: null
+  };
+
+  const SAMPLE_RESUME =
+`Jordan Ellis — Senior Backend Engineer
+6 years experience. Led the migration of a monolithic Rails application to a microservices architecture on AWS.
+Reduced infrastructure costs by 40% and cut average API latency from 800ms to 220ms.
+Proficient in Go, Python, Kubernetes, and PostgreSQL. Mentored two junior engineers.
+B.S. Computer Science, Arizona State University.`;
+
+  const SAMPLE_TRANSCRIPT =
+`Interviewer: Walk me through the microservices migration you led.
+Jordan: I proposed the architecture and wrote most of the core services in Go.
+For the Kubernetes rollout and CI/CD pipeline, I mostly delegated that to a teammate since I was heads-down on service logic.
+Interviewer: How did you validate the 40% cost reduction?
+Jordan: I saw that number in a summary slide our manager put together for leadership. I didn't run the cost analysis myself.
+Interviewer: What would you do differently?
+Jordan: I'd push earlier for load testing before rollout — we had latency spikes right after launch.`;
+
+  const SAMPLE_JD =
+`Senior Backend Engineer
+We need strong distributed-systems fundamentals, hands-on Go/Python experience,
+cloud infrastructure knowledge, ownership of production systems, and clear technical communication.
+Candidates should be able to explain measurable impact and distinguish personal contribution from team outcomes.`;
+
+  const PERSONAS = [
+    {
+      key: "technical",
+      name: "Technical",
+      role: "Architecture & engineering depth",
+      color: "cyan",
+      system: "Evaluate technical depth, architecture, implementation ownership, systems reasoning, and engineering rigor. Be evidence-first."
+    },
+    {
+      key: "hr",
+      name: "People & Culture",
+      role: "Communication & consistency",
+      color: "violet",
+      system: "Evaluate communication, collaboration, consistency, accountability, and how confidently the candidate's claims are supported. Do not infer protected traits."
+    },
+    {
+      key: "hiring_manager",
+      name: "Hiring Manager",
+      role: "Role fit & delivery",
+      color: "green",
+      system: "Evaluate practical role fit, ownership, impact, delivery ability, and alignment with the job description."
+    },
+    {
+      key: "skeptic",
+      name: "Skeptic",
+      role: "Risk & evidence gaps",
+      color: "pink",
+      system: "Challenge unsupported claims, contradictions, inflated metrics, unclear ownership, missing evidence, and unresolved risks."
+    }
+  ];
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function safeArray(value) {
+    return Array.isArray(value) ? value : [];
+  }
+
+  function clampScore(value, fallback = 50) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback;
+  }
+
+  function normalizeVerdict(v) {
+    const x = String(v || "HOLD").toUpperCase();
+    return ["PASS", "HOLD", "REJECT"].includes(x) ? x : "HOLD";
+  }
+
+  function normalizeConfidence(v) {
+    const x = String(v || "Medium");
+    const lower = x.toLowerCase();
+    if (lower === "high") return "High";
+    if (lower === "low") return "Low";
+    return "Medium";
+  }
+
+  function setStatus(message) {
+    const el = $("#demo-status");
+    if (el) el.textContent = message || "";
+  }
+
+  function showError(message) {
+    const slot = $("#demo-error-slot");
+    if (!slot) return;
+    slot.innerHTML = `<div class="demo-error" role="alert">${escapeHtml(message)}</div>`;
+  }
+
+  function clearError() {
+    const slot = $("#demo-error-slot");
+    if (slot) slot.innerHTML = "";
+  }
+
+  function toast(message) {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = message;
+    t.classList.add("show");
+    clearTimeout(window.__panelaiToast);
+    window.__panelaiToast = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  window.toast = toast;
+
+  function revealApp(scrollToId) {
+    const app = $("#app-content");
+    if (!app) return;
+    app.style.display = "block";
+    requestAnimationFrame(() => app.classList.add("visible"));
+    const target = scrollToId ? document.getElementById(scrollToId) : app;
+    setTimeout(() => target?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+  window.revealApp = revealApp;
+
+  function loadSampleCandidate() {
+    $("#input-resume").value = SAMPLE_RESUME;
+    $("#input-transcript").value = SAMPLE_TRANSCRIPT;
+    const jd = $("#input-job");
+    if (jd) jd.value = SAMPLE_JD;
+    toast("Sample candidate loaded");
+  }
+  window.loadSampleCandidate = loadSampleCandidate;
+
+  function resetStages() {
+    ["stage-profile", "stage-agents", "stage-debate", "stage-judge"].forEach(id => {
+      document.getElementById(id)?.classList.remove("active");
+    });
+    ["profile-output", "agent-output", "debate-output", "judge-output"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = "";
+    });
+    clearError();
+  }
+
+  function activateStage(id) {
+    document.getElementById(id)?.classList.add("active");
+  }
+
+  function extractJson(text) {
+    if (typeof text !== "string") return text;
+    const cleaned = text.replace(/```json|```/gi, "").trim();
+    try { return JSON.parse(cleaned); } catch (_) {}
+    const first = cleaned.indexOf("{");
+    const last = cleaned.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      try { return JSON.parse(cleaned.slice(first, last + 1)); } catch (_) {}
+    }
+    throw new Error("The AI response was not valid JSON.");
+  }
+
+  function verifyQuote(quote, sources) {
+    const q = String(quote || "").trim().toLowerCase();
+    if (!q) return false;
+    return String(sources || "").toLowerCase().includes(q);
+  }
+
+  function normalizeProfile(raw, resume, transcript) {
+    const p = raw || {};
+    const candidate = p.candidate || p;
+    return {
+      name: candidate.name || "Candidate",
+      years_experience: candidate.years_experience || candidate.experience || "Not stated",
+      skills: safeArray(candidate.skills).map(String).slice(0, 30),
+      education: candidate.education || "Not stated",
+      claims: safeArray(candidate.claims || candidate.key_claims).map(c => {
+        if (typeof c === "string") return { claim: c, source: "unknown", evidence: "" };
+        return {
+          claim: c.claim || c.text || "Unspecified claim",
+          source: c.source || "unknown",
+          evidence: c.evidence || c.quote || ""
+        };
+      }).slice(0, 30),
+      facts: safeArray(candidate.facts).map(String).slice(0, 30)
+    };
+  }
+
+  function localProfile(resume, transcript) {
+    const source = `${resume}\n${transcript}`;
+    const name = (resume.match(/^(.*?)\s+[—-]\s+/m) || [])[1] || "Candidate";
+    const years = (resume.match(/(\d+)\+?\s*years?/i) || [])[1];
+    const skillWords = ["Go", "Python", "JavaScript", "TypeScript", "React", "AWS", "Azure",
+      "GCP", "Kubernetes", "Docker", "PostgreSQL", "MySQL", "MongoDB", "Rails", "gRPC",
+      "machine learning", "SQL", "CI/CD", "microservices"];
+    const skills = skillWords.filter(s => new RegExp(`\\b${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(source));
+    const claimPatterns = [
+      /led the migration[^.\n]*/i,
+      /reduced [^.\n]*/i,
+      /cut average [^.\n]*/i,
+      /mentored [^.\n]*/i,
+      /proposed the architecture[^.\n]*/i,
+      /wrote most of the core services[^.\n]*/i
+    ];
+    const claims = claimPatterns.map(rx => source.match(rx)?.[0]).filter(Boolean)
+      .map((c, i) => ({ claim: c, source: transcript.includes(c) ? "transcript" : "resume", evidence: c }));
+    const education = (resume.match(/(?:B\.S\.|B\.Tech|Bachelor|Master|M\.S\.).*/i) || [])[0] || "Not stated";
+    return {
+      name: name.trim(),
+      years_experience: years ? `${years} years` : "Not stated",
+      skills,
+      education,
+      claims,
+      facts: []
+    };
+  }
+
+  function localAgent(persona, profile, resume, transcript, job) {
+    const full = `${resume}\n${transcript}`;
+    const hasArchitecture = /architecture|microservices|distributed|services/i.test(full);
+    const hasOwnership = /proposed|led|wrote most|owned/i.test(transcript);
+    const hasRisk = /didn't|did not|delegated|summary slide|not.*myself|spikes/i.test(transcript);
+    let score = 70;
+    let reasoning = "The available evidence supports a reasonable fit, but additional verification is appropriate.";
+    let quote = profile.claims[0]?.evidence || profile.skills[0] || "Evidence not available.";
+    let verdict = "HOLD";
+
+    if (persona.key === "technical") {
+      score = hasArchitecture ? 88 : 68;
+      if (hasOwnership) score += 4;
+      if (hasRisk) score -= 6;
+      reasoning = "The candidate demonstrates relevant architecture experience and hands-on service work. The transcript also shows that some infrastructure ownership was delegated, so depth should be validated.";
+      verdict = score >= 80 ? "PASS" : "HOLD";
+    } else if (persona.key === "hr") {
+      score = hasRisk ? 76 : 84;
+      reasoning = hasRisk
+        ? "Communication is candid about personal contribution, which is positive, but several resume-level outcomes are broader than the candidate's direct ownership."
+        : "The candidate communicates clearly and provides a consistent account of their contribution.";
+      verdict = score >= 80 ? "PASS" : "HOLD";
+    } else if (persona.key === "hiring_manager") {
+      score = /Go|Python|AWS|Kubernetes/i.test(full) ? 90 : 72;
+      if (hasRisk) score -= 4;
+      reasoning = "The experience aligns well with a senior backend role through cloud, services, and measurable production impact. The main question is how much of the reported impact the candidate personally drove.";
+      verdict = score >= 80 ? "PASS" : "HOLD";
+    } else {
+      score = hasRisk ? 61 : 78;
+      reasoning = hasRisk
+        ? "Several high-impact claims need attribution checks: the cost reduction was taken from a management summary and infrastructure rollout was delegated."
+        : "No major contradiction is visible in the supplied evidence, though quantified claims should still be verified.";
+      verdict = score < 65 ? "REJECT" : "HOLD";
+      quote = transcript.match(/I saw that number[^.\n]*/i)?.[0] || quote;
+    }
+    return {
+      agent: persona.name,
+      score: clampScore(score),
+      verdict,
+      confidence: hasRisk ? "Medium" : "High",
+      strengths: safeArray(profile.skills).slice(0, 3),
+      concerns: hasRisk ? ["Some impact claims are not directly validated", "Ownership boundaries need clarification"] : [],
+      evidence: [{ claim: quote, quote, source: verifyQuote(quote, full) ? "verified" : "unverified" }],
+      reasoning
+    };
+  }
+
+  function localDebate(personas, opinions, profile) {
+    const skeptic = opinions.skeptic;
+    const technical = opinions.technical;
+    const messages = [
+      {
+        from: "Technical", to: "Skeptic", stance: "partially agree",
+        message: `I agree that ownership needs clarification, but the transcript still directly supports architecture proposal and core service implementation.`,
+        updated_score: clampScore(technical.score - 2)
+      },
+      {
+        from: "Skeptic", to: "Technical", stance: "disagree",
+        message: `The architecture claim is supported, but the 40% cost reduction is not personally validated: the candidate said they saw it in a manager's summary.`,
+        updated_score: clampScore(skeptic.score + 2)
+      },
+      {
+        from: "Hiring Manager", to: "Skeptic", stance: "partially agree",
+        message: `The attribution concern is valid. I would still advance the candidate because the hands-on Go and migration evidence is independently useful for this role.`,
+        updated_score: clampScore(opinions.hiring_manager.score)
+      },
+      {
+        from: "Technical", to: "Hiring Manager", stance: "agree",
+        message: `Agreed. The evidence supports strong implementation depth, while the remaining uncertainty is about breadth of infrastructure ownership.`,
+        updated_score: clampScore(technical.score - 1)
+      }
+    ];
+    return messages.map(m => ({ ...m, evidence: profile.claims[0]?.evidence || "Source evidence reviewed." }));
+  }
+
+  function localJudge(opinions, debate) {
+    const scores = Object.values(opinions).map(x => clampScore(x.score));
+    const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+    const unresolved = [
+      "Whether the reported 40% cost reduction was directly measured by the candidate.",
+      "How much Kubernetes/CI-CD ownership the candidate personally held."
+    ];
+    let recommendation = avg >= 78 ? "ADVANCE" : avg >= 62 ? "HOLD" : "REJECT";
+    if (recommendation === "ADVANCE" && opinions.skeptic.score < 60) recommendation = "HOLD";
+    return {
+      recommendation,
+      confidence: avg >= 82 ? "High" : avg >= 68 ? "Medium" : "Low",
+      reasoning: "The final decision weighs the independent evidence, confidence, direct ownership, and the debate rather than averaging scores into a verdict. The strongest positive signal is hands-on backend architecture work; the main unresolved issue is attribution of broader business and infrastructure outcomes.",
+      strengths: ["Relevant backend and distributed-systems experience", "Hands-on Go/Python and cloud exposure", "Candid clarification of delegated work"],
+      concerns: ["Some quantified impact is second-hand", "Infrastructure ownership was shared with teammates"],
+      unresolved_disagreements: unresolved
+    };
+  }
+
+  async function callBackend(path, payload, signal) {
+    if (!state.apiEndpoint) return null;
+    const base = state.apiEndpoint.replace(/\/+$/, "");
+    const response = await fetch(`${base}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload),
+      signal
+    });
+    const text = await response.text();
+    let data;
+    try { data = JSON.parse(text); } catch (_) { throw new Error(`Backend returned non-JSON (${response.status}).`); }
+    if (!response.ok) throw new Error(data.error || `Backend request failed (${response.status}).`);
+    return data;
+  }
+
+  async function runAIProfile(resume, transcript, job, signal) {
+    const data = await callBackend("/profile", { resume, transcript, job }, signal);
+    return data ? normalizeProfile(data, resume, transcript) : null;
+  }
+
+  async function runAIAgent(persona, payload, signal) {
+    const data = await callBackend("/agents", { persona, ...payload }, signal);
+    return data ? (data.result || data) : null;
+  }
+
+  async function runAIDebate(payload, signal) {
+    const data = await callBackend("/debate", payload, signal);
+    return data ? (data.messages || data) : null;
+  }
+
+  async function runAIJudge(payload, signal) {
+    const data = await callBackend("/judge", payload, signal);
+    return data ? (data.result || data) : null;
+  }
+
+  function renderProfile(profile) {
+    const el = $("#profile-output");
+    const skills = safeArray(profile.skills).map(s => `<span class="pill">${escapeHtml(s)}</span>`).join("");
+    const claims = safeArray(profile.claims).map(c =>
+      `<li><b>${escapeHtml(c.claim)}</b><small style="display:block;color:var(--text-dimmer);margin-top:2px">${escapeHtml(c.source)} · ${escapeHtml(c.evidence || "No direct evidence")}</small></li>`
+    ).join("");
+    el.innerHTML = `
+      <div class="profile-card">
+        <div style="display:flex;justify-content:space-between;gap:15px;align-items:start;flex-wrap:wrap">
+          <div>
+            <div style="font:600 19px 'Space Grotesk'">${escapeHtml(profile.name)}</div>
+            <div style="font-size:11px;color:var(--text-dimmer);margin-top:3px">Structured candidate source of truth</div>
+          </div>
+          <span class="pill ok">EVIDENCE MAPPED</span>
+        </div>
+        <div class="profile-grid">
+          <div><div class="lbl">Experience</div><div style="font-size:13px">${escapeHtml(profile.years_experience)}</div></div>
+          <div><div class="lbl">Education</div><div style="font-size:13px">${escapeHtml(profile.education)}</div></div>
+        </div>
+        <div style="margin-top:14px"><div class="lbl">Skills</div><div class="tag-row" style="margin-top:6px">${skills || '<span style="color:var(--text-dimmer)">No skills detected</span>'}</div></div>
+        <div style="margin-top:14px"><div class="lbl">Evidence-backed claims</div>
+          <ul style="padding-left:18px;font-size:12px;color:var(--text-dim);line-height:1.65;margin-top:6px">${claims || "<li>No explicit claims extracted</li>"}</ul>
+        </div>
+      </div>`;
+  }
+
+  function renderAgentCard(persona, verdict, resume, transcript) {
+    const card = document.getElementById(`agent-card-${persona.key}`);
+    if (!card) return;
+    const verified = safeArray(verdict.evidence).some(e => verifyQuote(e.quote, `${resume}\n${transcript}`));
+    const scoreClass = verdict.verdict === "PASS" ? "ok" : verdict.verdict === "REJECT" ? "red" : "warn";
+    const evidence = safeArray(verdict.evidence)[0];
+    card.innerHTML = `
+      <div class="a-role">${escapeHtml(persona.name)} · ${escapeHtml(persona.role)}</div>
+      <div class="a-score">${clampScore(verdict.score)}</div>
+      <span class="pill ${scoreClass}">${escapeHtml(normalizeVerdict(verdict.verdict))}</span>
+      <span class="pill" style="margin-left:4px">${escapeHtml(normalizeConfidence(verdict.confidence))}</span>
+      <div class="quote-block">“${escapeHtml(evidence?.quote || "No quote supplied")}”
+        ${verified ? '<span class="quote-flag" style="color:var(--green)">✓ verified in source</span>' : '<span class="quote-flag">⚠ source quote could not be verified</span>'}
+      </div>
+      <div class="a-reason">${escapeHtml(verdict.reasoning || "No reasoning returned.")}</div>
+      ${safeArray(verdict.concerns).length ? `<div style="margin-top:10px;font-size:10px;color:var(--amber)">Risk: ${escapeHtml(verdict.concerns[0])}</div>` : ""}`;
+    requestAnimationFrame(() => card.classList.add("in"));
+  }
+
+  function renderDebateMsg(message) {
+    const el = document.createElement("div");
+    el.className = "debate-msg";
+    const stance = String(message.stance || "agree").toLowerCase().replace(/\s+/g, "-");
+    el.innerHTML = `
+      <div class="who">${escapeHtml(message.from || message.agent || "Agent")}
+        <span class="to">→ ${escapeHtml(message.to || message.responds_to || "Panel")}</span>
+        <span class="stance ${escapeHtml(stance)}">${escapeHtml(message.stance || "agree")}</span>
+      </div>
+      <p>${escapeHtml(message.message || message.content || "")}</p>
+      <div style="margin-top:8px;font:10px 'JetBrains Mono';color:var(--text-dimmer)">
+        Updated score: ${clampScore(message.updated_score)}
+        ${message.evidence ? ` · Evidence: ${escapeHtml(message.evidence)}` : ""}
+      </div>`;
+    $("#debate-output").appendChild(el);
+    requestAnimationFrame(() => el.classList.add("in"));
+  }
+
+  function renderJudge(judge) {
+    const el = $("#judge-output");
+    const list = arr => safeArray(arr).map(x => `<li>${escapeHtml(x)}</li>`).join("") || "<li>—</li>";
+    el.innerHTML = `
+      <div class="judge-shell in">
+        <div class="judge-top">
+          <div><div class="lbl mono" style="font-size:10px;color:var(--text-dimmer);text-transform:uppercase;margin-bottom:4px">Recommendation</div>
+            <div class="judge-verdict ${escapeHtml(judge.recommendation)}">${escapeHtml(judge.recommendation)}</div>
+          </div>
+          <div><div class="lbl mono" style="font-size:10px;color:var(--text-dimmer);text-transform:uppercase;margin-bottom:4px">Confidence</div>
+            <span class="pill ok">${escapeHtml(judge.confidence)}</span>
+          </div>
+          <button class="btn btn-ghost" type="button" onclick="exportReport()">Export report</button>
+        </div>
+        <div class="judge-reasoning">${escapeHtml(judge.reasoning)}</div>
+        <div class="judge-cols">
+          <div class="aw-card"><div class="lbl">Strengths</div><ul>${list(judge.strengths)}</ul></div>
+          <div class="aw-card warn-card"><div class="lbl">Concerns</div><ul>${list(judge.concerns)}</ul></div>
+        </div>
+        <div class="aw-card" style="margin-top:14px">
+          <div class="lbl">Unresolved disagreements</div><ul>${list(judge.unresolved_disagreements)}</ul>
+        </div>
+      </div>`;
+  }
+
+  function prepareAgentCards() {
+    const out = $("#agent-output");
+    out.innerHTML = "";
+    PERSONAS.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "agent-card";
+      card.id = `agent-card-${p.key}`;
+      card.innerHTML = `<div class="a-role">${escapeHtml(p.name)}</div>
+        <div class="thinking">Independent analysis <span class="dots"><span></span><span></span><span></span></span></div>`;
+      out.appendChild(card);
+    });
+  }
+
+  function collectInputs() {
+    const resume = $("#input-resume")?.value.trim() || "";
+    const transcript = $("#input-transcript")?.value.trim() || "";
+    const job = $("#input-job")?.value.trim() || SAMPLE_JD;
+    if (!resume || !transcript) throw new Error("Add a resume and interview transcript first.");
+    return { resume, transcript, job };
+  }
+
+  async function runPanel() {
+    if (state.running) return;
+    clearError();
+    let inputs;
+    try { inputs = collectInputs(); } catch (e) { showError(e.message); return; }
+
+    state.running = true;
+    state.abortController = new AbortController();
+    const btn = $("#run-panel-btn");
+    if (btn) btn.disabled = true;
+    resetStages();
+
+    try {
+      setStatus(state.apiEndpoint ? "Connecting to AI backend…" : "Running reliable demo engine…");
+      activateStage("stage-profile");
+      $("#profile-output").innerHTML = `<div class="thinking">Building evidence-backed candidate profile <span class="dots"><span></span><span></span><span></span></span></div>`;
+
+      let profile = await runAIProfile(inputs.resume, inputs.transcript, inputs.job, state.abortController.signal);
+      if (!profile) profile = localProfile(inputs.resume, inputs.transcript);
+      renderProfile(profile);
+
+      setStatus("Running four independent panelists…");
+      activateStage("stage-agents");
+      prepareAgentCards();
+
+      const opinions = {};
+      await Promise.all(PERSONAS.map(async persona => {
+        let result = await runAIAgent(persona, { profile, resume: inputs.resume, transcript: inputs.transcript, job: inputs.job }, state.abortController.signal);
+        if (!result) result = localAgent(persona, profile, inputs.resume, inputs.transcript, inputs.job);
+        opinions[persona.key] = result;
+        renderAgentCard(persona, result, inputs.resume, inputs.transcript);
+      }));
+
+      setStatus("Opening evidence-based debate…");
+      activateStage("stage-debate");
+      $("#debate-output").innerHTML = `<div class="thinking">Agents are challenging the strongest disagreements <span class="dots"><span></span><span></span><span></span></span></div>`;
+
+      let debate = await runAIDebate({ profile, opinions }, state.abortController.signal);
+      if (!Array.isArray(debate) || !debate.length) debate = localDebate(PERSONAS, opinions, profile);
+      $("#debate-output").innerHTML = "";
+      debate.forEach(renderDebateMsg);
+
+      setStatus("Final Judge is reasoning over the complete record…");
+      activateStage("stage-judge");
+      $("#judge-output").innerHTML = `<div class="thinking">Separating evidence from opinion and producing final decision <span class="dots"><span></span><span></span><span></span></span></div>`;
+
+      let judge = await runAIJudge({ profile, opinions, debate, job: inputs.job }, state.abortController.signal);
+      if (!judge) judge = localJudge(opinions, debate);
+      renderJudge(judge);
+
+      state.results = {
+        timestamp: new Date().toISOString(),
+        inputs,
+        profile,
+        opinions,
+        debate,
+        judge,
+        mode: state.apiEndpoint ? "backend" : "demo"
+      };
+      state.activeCase = `P-${Math.floor(Date.now() / 1000).toString(36).toUpperCase()}`;
+      setStatus(`Panel complete · ${state.activeCase}`);
+      toast("Panel completed successfully");
+    } catch (error) {
+      if (error.name === "AbortError") {
+        showError("Panel run cancelled.");
+      } else {
+        showError(error.message || "Panel failed.");
+      }
+      setStatus("");
+    } finally {
+      state.running = false;
+      state.abortController = null;
+      if (btn) btn.disabled = false;
+    }
+  }
+  window.runPanel = runPanel;
+
+  function exportReport() {
+    if (!state.results) {
+      toast("Run a panel before exporting");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(state.results, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `panelai-report-${state.activeCase || "case"}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+    toast("Report exported");
+  }
+  window.exportReport = exportReport;
+
+  function cancelPanel() {
+    state.abortController?.abort();
+  }
+  window.cancelPanel = cancelPanel;
+
+  function openThemeDrawer() {
+    const d = $("#theme-drawer");
+    if (d) { d.classList.add("open"); d.setAttribute("aria-hidden", "false"); }
+  }
+  function closeThemeDrawer() {
+    const d = $("#theme-drawer");
+    if (d) { d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); }
+  }
+  window.openThemeDrawer = openThemeDrawer;
+  window.closeThemeDrawer = closeThemeDrawer;
+
+  function toggleMobileNav() { $("#mobile-nav")?.classList.toggle("open"); }
+  window.toggleMobileNav = toggleMobileNav;
+
+  function setTheme(theme) {
+    const themes = {
+      cyan: ["#35d8ff", "#7cf1ff", "53,216,255"],
+      violet: ["#9b7cff", "#c2b3ff", "155,124,255"],
+      green: ["#45e59a", "#8af3bd", "69,229,154"],
+      pink: ["#ff65b3", "#ff9dce", "255,101,179"],
+      amber: ["#ffbd59", "#ffd98d", "255,189,89"]
+    };
+    const t = themes[theme] || themes.cyan;
+    document.documentElement.style.setProperty("--accent", t[0]);
+    document.documentElement.style.setProperty("--accent-2", t[1]);
+    document.documentElement.style.setProperty("--accent-rgb", t[2]);
+    $$(".swatch").forEach(x => x.classList.toggle("active", x.dataset.theme === theme));
+    localStorage.setItem("panelai-theme", theme);
+    toast(`${theme[0].toUpperCase() + theme.slice(1)} theme applied`);
+  }
+  window.setTheme = setTheme;
+
+  function toggleFocusMode() {
+    document.body.classList.toggle("focus-mode");
+    $("#mode-toggle")?.classList.toggle("on", document.body.classList.contains("focus-mode"));
+    toast(document.body.classList.contains("focus-mode") ? "Focus mode on" : "Full motion restored");
+  }
+  window.toggleFocusMode = toggleFocusMode;
+
+  function sideNavigate(target, button) {
+    $$(".side-link").forEach(x => x.classList.remove("active"));
+    button?.classList.add("active");
+    const el = document.getElementById(target);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    else toast("Section is not available in this build");
+    if (window.innerWidth <= 1100) {
+      $("#app-sidebar")?.classList.remove("open");
+      $("#sidebar-overlay")?.classList.remove("open");
+    }
+  }
+  window.sideNavigate = sideNavigate;
+
+  function toggleAppSidebar() {
+    $("#app-sidebar")?.classList.toggle("open");
+    $("#sidebar-overlay")?.classList.toggle("open");
+  }
+  window.toggleAppSidebar = toggleAppSidebar;
+
+  // Upload helpers: accepts .txt/.md/.json and attempts text extraction for
+  // common resume formats that browsers can read directly.
+  function wireFileInput(id, targetId) {
+    const input = document.getElementById(id);
+    if (!input) return;
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showError("File is larger than 2 MB. Please paste the text or use a smaller file.");
+        input.value = "";
+        return;
+      }
+      try {
+        const text = await file.text();
+        document.getElementById(targetId).value = text;
+        toast(`${file.name} loaded`);
+      } catch (e) {
+        showError(`Could not read ${file.name}. Paste the text instead.`);
+      }
+    });
+  }
+
+  function addInputEnhancements() {
+    const shell = $(".demo-shell");
+    if (!shell) return;
+    if (!$("#input-job")) {
+      const wrap = document.createElement("div");
+      wrap.className = "demo-field";
+      wrap.style.marginBottom = "18px";
+      wrap.innerHTML = `<label>Job description <span>optional</span></label>
+        <textarea id="input-job" placeholder="Paste the job description here…">${escapeHtml(SAMPLE_JD)}</textarea>`;
+      $(".demo-inputs").insertAdjacentElement("afterend", wrap);
+    }
+    if (!$("#resume-file")) {
+      const upload = document.createElement("div");
+      upload.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+      upload.innerHTML = `
+        <label class="btn btn-ghost" style="cursor:pointer">
+          Upload resume
+          <input id="resume-file" type="file" accept=".txt,.md,.json,.csv" hidden>
+        </label>
+        <label class="btn btn-ghost" style="cursor:pointer">
+          Upload transcript
+          <input id="transcript-file" type="file" accept=".txt,.md,.json,.csv" hidden>
+        </label>
+        <button class="btn btn-ghost" type="button" onclick="cancelPanel()">Cancel run</button>`;
+      $(".demo-actions").insertAdjacentElement("afterend", upload);
+      wireFileInput("resume-file", "input-resume");
+      wireFileInput("transcript-file", "input-transcript");
+    }
+  }
+
+  // Ticker
+  const ticker = $("#ticker-track");
+  if (ticker) {
+    const entries = [
+      ["#0481", "ADVANCE", "adv"], ["#0480", "HOLD", ""],
+      ["#0479", "REJECT", "rej"], ["#0478", "ADVANCE", "adv"],
+      ["#0477", "INTERVIEW", "adv"], ["#0476", "REJECT", "rej"],
+      ["#0475", "HOLD", ""], ["#0474", "ADVANCE", "adv"]
+    ];
+    const markup = entries.map(([c, v, cls]) =>
+      `<span class="${cls}">CASE ${c} <b>→ ${v}</b></span>`).join("");
+    ticker.innerHTML = markup + markup;
+  }
+
+  // Scroll progress
+  window.addEventListener("scroll", () => {
+    const total = document.documentElement.scrollHeight - innerHeight;
+    const bar = $("#scroll-progress");
+    if (bar) bar.style.width = `${total > 0 ? (scrollY / total) * 100 : 0}%`;
+  }, { passive: true });
+
+  // Section navigation + keyboard shortcuts
+  const navLinks = $$(".side-link[data-target]");
+  const sections = navLinks.map(link => ({
+    el: document.getElementById(link.dataset.target), link
+  })).filter(x => x.el);
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) navLinks.forEach(link =>
+          link.classList.toggle("active", link.dataset.target === entry.target.id));
+      });
+    }, { rootMargin: "-25% 0px -65% 0px" });
+    sections.forEach(x => observer.observe(x.el));
+
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in-view");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -50px 0px" });
+    $$(".reveal").forEach(el => revealObserver.observe(el));
+  } else {
+    $$(".reveal").forEach(el => el.classList.add("in-view"));
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      closeThemeDrawer();
+      if (innerWidth <= 1100) {
+        $("#app-sidebar")?.classList.remove("open");
+        $("#sidebar-overlay")?.classList.remove("open");
+      }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault(); openThemeDrawer();
+    }
+    if (e.ctrlKey || e.metaKey) {
+      const k = Number(e.key);
+      if (k >= 1 && k <= 5 && navLinks[k - 1]) {
+        e.preventDefault();
+        sideNavigate(navLinks[k - 1].dataset.target, navLinks[k - 1]);
+      }
+    }
+  });
+
+  // Restore theme safely.
+  try {
+    const saved = localStorage.getItem("panelai-theme");
+    if (saved) setTheme(saved);
+  } catch (_) {}
+
+  // API endpoint configuration is intentionally optional. The app is usable
+  // without it, but when configured it expects /profile, /agents, /debate, /judge.
+  window.setPanelAIEndpoint = function (url) {
+    state.apiEndpoint = String(url || "").trim().replace(/\/+$/, "");
+    if (state.apiEndpoint) localStorage.setItem("panelai-api-endpoint", state.apiEndpoint);
+    else localStorage.removeItem("panelai-api-endpoint");
+    toast(state.apiEndpoint ? "AI backend connected" : "Demo engine enabled");
+  };
+
+  addInputEnhancements();
+})();
+</script>
+<script>
+function configureBackend(){
+  const current = localStorage.getItem("panelai-api-endpoint") || "";
+  const value = prompt("Optional backend URL (for example https://your-server.example/api). Leave blank for demo mode:", current);
+  if (value === null) return;
+  if (typeof window.setPanelAIEndpoint === "function") window.setPanelAIEndpoint(value);
+}
+</script>
+
+
+<script>
+(function(){
+  function modal(id,open){var x=document.getElementById(id);if(!x)return;x.classList.toggle('open',open);x.setAttribute('aria-hidden',open?'false':'true');}
+  window.openSignInModal=function(){modal('signin-modal',true)};
+  window.openPersonModal=function(){modal('person-modal',true)};
+  window.closePanelModal=function(id){modal(id,false)};
+  window.savePanelAccount=function(){
+    var a={name:document.getElementById('account-name').value.trim(),email:document.getElementById('account-email').value.trim(),phone:document.getElementById('account-phone').value.trim(),role:document.getElementById('account-role').value,org:document.getElementById('account-org').value.trim()};
+    if(!a.name||!a.email){toast('Name and email are required');return;}
+    try{localStorage.setItem('panelai-account',JSON.stringify(a));}catch(e){}
+    document.querySelectorAll('.side-profile b').forEach(function(x){x.textContent=a.name;});
+    document.querySelectorAll('.side-profile small').forEach(function(x){x.textContent=a.email;});
+    closePanelModal('signin-modal');toast('Account saved');
+  };
+  window.savePanelPerson=function(){
+    var p={name:document.getElementById('person-name').value.trim(),email:document.getElementById('person-email').value.trim(),phone:document.getElementById('person-phone').value.trim(),role:document.getElementById('person-role').value.trim(),notes:document.getElementById('person-notes').value.trim()};
+    if(!p.name){toast('Person name is required');return;}
+    var list=[];try{list=JSON.parse(localStorage.getItem('panelai-people')||'[]')}catch(e){} list.unshift(p);try{localStorage.setItem('panelai-people',JSON.stringify(list))}catch(e){}
+    ['person-name','person-email','person-phone','person-role','person-notes'].forEach(function(id){document.getElementById(id).value='';});
+    closePanelModal('person-modal');toast(p.name+' added to People');
+  };
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closePanelModal('signin-modal');closePanelModal('person-modal');}});
+  try{var a=JSON.parse(localStorage.getItem('panelai-account')||'null');if(a){document.querySelectorAll('.side-profile b').forEach(function(x){x.textContent=a.name||'Demo workspace'});document.querySelectorAll('.side-profile small').forEach(function(x){x.textContent=a.email||'Free preview'});}}catch(e){}
+})();
+</script>
+</body>
+</html>
